@@ -683,8 +683,8 @@ function CustomerManager() {
   )
 }
 
-export default function AdminDashboard({ user, onSignOut }) {
-  const [tab, setTab] = useState('content')
+export default function AdminDashboard({ user, onSignOut, initialTab = 'content' }) {
+  const [tab, setTab] = useState(initialTab)
 
   return (
     <section className="cms-admin-section">

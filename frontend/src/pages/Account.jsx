@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import AdminDashboard from './AdminDashboard'
 import CustomerDashboard from './CustomerDashboard'
 import { supabase } from '../utils/supabase'
 
 const initialForm = { fullName: '', email: '', password: '', confirmPassword: '' }
 
 export default function Account() {
+  const location = useLocation()
   const [mode, setMode] = useState('signin')
   const [form, setForm] = useState(initialForm)
   const [feedback, setFeedback] = useState({ message: '', error: '' })
@@ -159,6 +162,19 @@ export default function Account() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (!loadingSession && user && profile?.role === 'admin') {
+    const initialTab = location.pathname.includes('/invoices') ? 'invoices' : 'content'
+    return <AdminDashboard user={user} onSignOut={onSignOut} initialTab={initialTab} />
+  }
+
+  if (!loadingSession && user && !profile && !profileError) {
+    return (
+      <section className="customer-dashboard">
+        <p role="status">Loading your account...</p>
+      </section>
+    )
   }
 
   if (!loadingSession && user) {

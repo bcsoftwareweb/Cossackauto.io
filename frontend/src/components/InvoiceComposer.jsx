@@ -13,18 +13,16 @@ function localDateTimeValue(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-function draftFromReservation(reservation) {
-  const vehicle = reservation.vehicle || ''
-  const service = reservation.service || ''
+function emptyDraft() {
   return {
-    customer_name: reservation.name || '',
-    customer_email: reservation.email || '',
-    customer_phone: reservation.phone || '',
+    customer_name: '',
+    customer_email: '',
+    customer_phone: '',
     customer_address: '',
-    vehicle,
-    service,
-    notes: reservation.notes || '',
-    description: service ? `${service} for ${vehicle || 'vehicle'}` : `Service for ${vehicle || 'vehicle'}`,
+    vehicle: '',
+    service: '',
+    notes: '',
+    description: '',
     total_amount: '',
     paid_at: localDateTimeValue(),
     transaction_id: '',
@@ -34,15 +32,32 @@ function draftFromReservation(reservation) {
   }
 }
 
+function draftFromReservation(reservation) {
+  const vehicle = reservation.vehicle || ''
+  const service = reservation.service || ''
+  return {
+    ...emptyDraft(),
+    customer_name: reservation.name || '',
+    customer_email: reservation.email || '',
+    customer_phone: reservation.phone || '',
+    vehicle,
+    service,
+    notes: reservation.notes || '',
+    description: service ? `${service} for ${vehicle || 'vehicle'}` : (vehicle ? `Service for ${vehicle}` : ''),
+  }
+}
+
 function parseTotal(value) {
   const trimmed = String(value ?? '').trim()
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null
   return Number(trimmed)
 }
 
-export default function InvoiceComposer({ reservation, customers, onCreated }) {
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState(() => draftFromReservation(reservation))
+export default function InvoiceComposer({ reservation, customers = [], reservations = [], template = false, onCreated }) {
+  const [open, setOpen] = useState(template)
+  const [selectedCustomerId, setSelectedCustomerId] = useState('')
+  const [selectedReservationId, setSelectedReservationId] = useState(reservation?.id || '')
+  const [draft, setDraft] = useState(() => reservation ? draftFromReservation(reservation) : emptyDraft())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -53,13 +68,43 @@ export default function InvoiceComposer({ reservation, customers, onCreated }) {
   }
 
   function accountMatch() {
+    if (selectedCustomerId) {
+      const customer = customers.find(item => item.id === selectedCustomerId)
+      return {
+        id: selectedCustomerId,
+        name: customer?.full_name?.trim() || draft.customer_name,
+        email: customer?.email || draft.customer_email,
+      }
+    }
+    const source = reservation || reservations.find(item => item.id === selectedReservationId)
     const typedEmail = draft.customer_email.trim().toLowerCase()
-    const reservationEmail = (reservation.email || '').trim().toLowerCase()
+    const sourceEmail = (source?.email || '').trim().toLowerCase()
     return matchingAccount(customers, {
       name: draft.customer_name,
       email: draft.customer_email,
-      owner_id: typedEmail && typedEmail === reservationEmail ? reservation.owner_id : null,
+      owner_id: source && typedEmail && typedEmail === sourceEmail ? source.owner_id : null,
     })
+  }
+
+  function chooseCustomer(customerId) {
+    setSelectedCustomerId(customerId)
+    const customer = customers.find(item => item.id === customerId)
+    if (!customer) return
+    setDraft(current => ({
+      ...current,
+      customer_name: customer.full_name?.trim() || current.customer_name,
+      customer_email: customer.email || current.customer_email,
+    }))
+  }
+
+  function chooseReservation(reservationId) {
+    setSelectedReservationId(reservationId)
+    const chosen = reservations.find(item => item.id === reservationId)
+    if (!chosen) return
+    setDraft(draftFromReservation(chosen))
+    const byOwner = customers.find(item => item.id === chosen.owner_id)
+    const byEmail = customers.find(item => (item.email || '').trim().toLowerCase() === (chosen.email || '').trim().toLowerCase())
+    setSelectedCustomerId(byOwner?.id || byEmail?.id || '')
   }
 
   async function onSubmit(event) {
@@ -95,7 +140,7 @@ export default function InvoiceComposer({ reservation, customers, onCreated }) {
       const account = accountMatch()
       const payload = {
         owner_id: account?.id ?? null,
-        reservation_id: reservation.id,
+        reservation_id: (template ? selectedReservationId : reservation?.id) || null,
         customer_name: name,
         customer_email: email,
         customer_phone: draft.customer_phone.trim(),
@@ -130,21 +175,41 @@ export default function InvoiceComposer({ reservation, customers, onCreated }) {
   }
 
   const account = accountMatch()
-  const fieldId = suffix => `invoice-${suffix}-${reservation.id}`
-
-  return (
-    <div className="garage-admin-form">
-      <button type="button" className="btn-secondary" onClick={() => setOpen(current => !current)}>
-        {open ? 'Hide invoice' : 'Create invoice'}
-      </button>
-      {open && (
+  const fieldId = suffix => `invoice-${suffix}-${reservation?.id || 'new'}`
+  const form = (
         <form onSubmit={onSubmit}>
-          <h3>Invoice for this appointment</h3>
+          <h3>{template ? 'Invoice' : 'Invoice for this appointment'}</h3>
           <p className="garage-car-count">
             {account
-              ? `This email matches ${account.name || 'an account'}, so the receipt is saved there. Email sends it from your own mail.`
-              : 'No account uses this email. Email on the receipt opens your mail with the receipt ready to send.'}
+              ? `This receipt will be saved on ${account.name || 'the customer'}'s account. Email sends it from your own mail.`
+              : 'No account is selected. Email on the receipt opens your mail with the receipt ready to send.'}
           </p>
+          {template && (
+            <div className="invoice-form-grid">
+              <label className="cms-field" htmlFor={fieldId('customer')}>
+                <span>Customer</span>
+                <select id={fieldId('customer')} value={selectedCustomerId} onChange={event => chooseCustomer(event.target.value)}>
+                  <option value="">No account — type the name and email</option>
+                  {customers.map(customer => (
+                    <option key={customer.id} value={customer.id}>
+                      {(customer.full_name || '').trim() || customer.email} — {customer.email}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="cms-field" htmlFor={fieldId('booking')}>
+                <span>Appointment request</span>
+                <select id={fieldId('booking')} value={selectedReservationId} onChange={event => chooseReservation(event.target.value)}>
+                  <option value="">None</option>
+                  {reservations.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.name || 'Customer'} · {item.vehicle || 'Vehicle'} · {new Date(item.created_at).toLocaleDateString()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           <div className="invoice-form-grid">
             <label className="cms-field is-wide" htmlFor={fieldId('description')}>
               <span>Description</span>
@@ -209,6 +274,17 @@ export default function InvoiceComposer({ reservation, customers, onCreated }) {
             {saving ? 'Saving...' : 'Save invoice'}
           </button>
         </form>
+  )
+
+  return (
+    <div className="garage-admin-form">
+      {template ? form : (
+        <>
+          <button type="button" className="btn-secondary" onClick={() => setOpen(current => !current)}>
+            {open ? 'Hide invoice' : 'Create invoice'}
+          </button>
+          {open && form}
+        </>
       )}
       {preview && <AppointmentReceipt invoice={preview} />}
     </div>

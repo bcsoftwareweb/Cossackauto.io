@@ -54,7 +54,7 @@ export default function AdminInvoices() {
       <div className="cms-manager-heading">
         <div>
           <h2>Invoices</h2>
-          <p>Create an invoice from a booking, then use Email on the receipt. That opens your own mail with the receipt ready to send. If the address matches an account, the receipt is saved there too.</p>
+          <p>Choose a customer, or start from an appointment request. The invoice is ready to fill in. Email on the receipt opens your own mail.</p>
         </div>
         <span className="cms-review-pending-count">
           {loading ? 'Loading...' : `${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'}`}
@@ -64,47 +64,36 @@ export default function AdminInvoices() {
       {loadError && <p className="account-message account-message--error" role="alert">{loadError}</p>}
 
       {loading ? (
-        <p role="status">Loading bookings...</p>
+        <p role="status">Loading invoices...</p>
       ) : loadError ? (
         <button type="button" className="btn-secondary" onClick={loadPage}>Try again</button>
-      ) : reservations.length ? (
-        <div className="garage-list">
-          {reservations.map(reservation => {
-            const reservationInvoices = invoices.filter(invoice => invoice.reservation_id === reservation.id)
-            return (
-              <article className="garage-car" key={reservation.id}>
-                <header className="garage-car-header">
-                  <div>
-                    <h3>{reservation.name || 'Customer'}</h3>
-                    <p>{reservation.vehicle || 'Vehicle not listed'}</p>
-                    <p className="garage-car-count">{reservation.email}</p>
-                  </div>
-                  <p className="customer-update-date">{new Date(reservation.created_at).toLocaleDateString()}</p>
-                </header>
-                {reservationInvoices.map(invoice => (
-                  <div key={invoice.id}>
-                    <p className="garage-car-count">
-                      Invoice {invoice.invoice_number} · {formatMoney(invoice.total_amount, invoice.currency)}
-                    </p>
+      ) : (
+        <>
+          <InvoiceComposer template customers={customers} reservations={reservations} onCreated={loadInvoices} />
+          {invoices.length > 0 && (
+            <div className="garage-list">
+              {invoices.map(invoice => (
+                <article className="garage-car" key={invoice.id}>
+                  <header className="garage-car-header">
+                    <div>
+                      <h3>Invoice {invoice.invoice_number}</h3>
+                      <p>{invoice.customer_name} · {invoice.vehicle}</p>
+                      <p className="garage-car-count">{formatMoney(invoice.total_amount, invoice.currency)} · {invoice.customer_email}</p>
+                    </div>
                     <button
                       type="button"
-                      className="btn-secondary receipt-open"
+                      className="btn-secondary"
                       onClick={() => setOpenInvoiceId(current => current === invoice.id ? null : invoice.id)}
                     >
                       {openInvoiceId === invoice.id ? 'Hide receipt' : 'Open receipt'}
                     </button>
-                    {openInvoiceId === invoice.id && <AppointmentReceipt invoice={invoiceDocument(invoice)} />}
-                  </div>
-                ))}
-                <InvoiceComposer reservation={reservation} customers={customers} onCreated={loadInvoices} />
-              </article>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="cms-empty-state">
-          <p>No bookings yet. An invoice is created from an appointment request.</p>
-        </div>
+                  </header>
+                  {openInvoiceId === invoice.id && <AppointmentReceipt invoice={invoiceDocument(invoice)} />}
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

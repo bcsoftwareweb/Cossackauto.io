@@ -1,18 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
 import { supabase } from '../utils/supabase'
 import AppointmentReceipt from '../components/AppointmentReceipt'
-import AdminInvoices from './AdminInvoices'
 import { INVOICE_COLUMNS, formatMoney, invoiceDocument, invoiceSchemaMessage } from '../utils/invoice'
 
 export default function CustomerInvoices() {
-  const { profile } = useOutletContext()
-  if (!profile) return <p role="status">Loading...</p>
-  if (profile.role === 'admin') return <AdminInvoices />
-  return <CustomerInvoiceList />
-}
-
-function CustomerInvoiceList() {
   const [invoices, setInvoices] = useState([])
   const [openId, setOpenId] = useState(null)
   const [loading, setLoading] = useState(true)
