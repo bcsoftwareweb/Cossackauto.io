@@ -20,6 +20,7 @@ export default function Account() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [settingsMessage, setSettingsMessage] = useState('')
   const [settingsError, setSettingsError] = useState('')
+  const [settingsView, setSettingsView] = useState('menu')
 
   useEffect(() => {
     let active = true
@@ -167,6 +168,12 @@ export default function Account() {
     }
   }
 
+  function openSettings(view) {
+    setSettingsView(view)
+    setSettingsMessage('')
+    setSettingsError('')
+  }
+
   async function saveName(event) {
     event.preventDefault()
     setSubmitting(true)
@@ -218,38 +225,76 @@ export default function Account() {
       <section className="account-section">
         <header className="account-page-header">
           <p className="page-eyebrow">Account</p>
-          <h1>Account settings</h1>
+          <h1>{settingsView === 'profile' ? 'Profile' : settingsView === 'password' ? 'Password' : settingsView === 'signout' ? 'Sign out' : 'Settings'}</h1>
           <p>{user.email}</p>
         </header>
         {settingsMessage && <p className="account-message" role="status">{settingsMessage}</p>}
         {settingsError && <p className="account-message account-message--error" role="alert">{settingsError}</p>}
-        <article className="account-card account-card--admin">
-          <form className="account-settings-form" onSubmit={saveName}>
-            <label className="cms-field">
-              <span>Name</span>
-              <input value={settingsName} onChange={event => setSettingsName(event.target.value)} autoComplete="name" maxLength={120} />
-            </label>
-            <label className="cms-field">
-              <span>Email</span>
-              <input value={user.email || ''} readOnly />
-            </label>
-            <button type="submit" className="btn-primary" disabled={submitting}>Save name</button>
-          </form>
-          <form className="account-settings-form" onSubmit={savePassword}>
-            <label className="cms-field">
-              <span>New password</span>
-              <input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" />
-            </label>
-            <label className="cms-field">
-              <span>Confirm new password</span>
-              <input type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" />
-            </label>
-            <button type="submit" className="btn-secondary" disabled={submitting}>Update password</button>
-          </form>
-          <button type="button" className="btn-secondary account-settings-signout" onClick={onSignOut} disabled={submitting}>
-            {submitting ? 'Signing out...' : 'Sign out'}
-          </button>
-        </article>
+        {settingsView === 'menu' ? (
+          <nav className="account-card account-card--admin account-card--menu" aria-label="Settings">
+            <button type="button" onClick={() => openSettings('profile')}>
+              <span>
+                <strong>Profile</strong>
+                <small>Name and email on this account</small>
+              </span>
+              <span className="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" onClick={() => openSettings('password')}>
+              <span>
+                <strong>Password</strong>
+                <small>Change how you sign in</small>
+              </span>
+              <span className="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" onClick={() => openSettings('signout')}>
+              <span>
+                <strong>Sign out</strong>
+                <small>Leave this account on this device</small>
+              </span>
+              <span className="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+          </nav>
+        ) : (
+          <article className="account-card account-card--admin">
+            <button type="button" className="btn-secondary account-settings-back" onClick={() => openSettings('menu')}>
+              Back to settings
+            </button>
+            {settingsView === 'profile' && (
+              <form className="account-settings-form" onSubmit={saveName}>
+                <label className="cms-field">
+                  <span>Name</span>
+                  <input value={settingsName} onChange={event => setSettingsName(event.target.value)} autoComplete="name" maxLength={120} />
+                </label>
+                <label className="cms-field">
+                  <span>Email</span>
+                  <input value={user.email || ''} readOnly />
+                </label>
+                <button type="submit" className="btn-primary" disabled={submitting}>Save name</button>
+              </form>
+            )}
+            {settingsView === 'password' && (
+              <form className="account-settings-form" onSubmit={savePassword}>
+                <label className="cms-field">
+                  <span>New password</span>
+                  <input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" />
+                </label>
+                <label className="cms-field">
+                  <span>Confirm new password</span>
+                  <input type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" />
+                </label>
+                <button type="submit" className="btn-secondary" disabled={submitting}>Update password</button>
+              </form>
+            )}
+            {settingsView === 'signout' && (
+              <div className="account-settings-form">
+                <p className="account-settings-note">Sign out of {user.email}. You can sign back in from Account.</p>
+                <button type="button" className="btn-primary" onClick={onSignOut} disabled={submitting}>
+                  {submitting ? 'Signing out...' : 'Sign out'}
+                </button>
+              </div>
+            )}
+          </article>
+        )}
       </section>
     )
   }

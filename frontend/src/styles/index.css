@@ -904,14 +904,69 @@ section.hero {
 	border-top: 3px solid var(--color-red);
 }
 
+.account-card--menu {
+	display: grid;
+	padding: 0;
+	overflow: hidden;
+}
+
+.account-card--menu > button {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	width: 100%;
+	padding: 1rem 1.25rem;
+	border: 0;
+	border-bottom: 1px solid var(--color-border);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.account-card--menu > button:last-child {
+	border-bottom: 0;
+}
+
+.account-card--menu > button:hover,
+.account-card--menu > button:focus-visible {
+	background: var(--color-surface);
+}
+
+.account-card--menu strong {
+	display: block;
+	font-size: 1rem;
+}
+
+.account-card--menu small {
+	display: block;
+	margin-top: 0.2rem;
+	color: var(--color-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+}
+
+.account-settings-chevron {
+	color: var(--color-muted);
+	font-size: 1.35rem;
+	line-height: 1;
+}
+
+.account-settings-back {
+	margin-bottom: 1.25rem;
+}
+
+.account-settings-note {
+	margin: 0;
+	color: var(--color-muted);
+	font-size: 0.9375rem;
+}
+
 .account-settings-form {
 	display: grid;
 	gap: 0.75rem;
-}
-
-.account-settings-form + .account-settings-form,
-.account-settings-signout {
-	margin-top: 1.5rem;
 }
 
 .account-mode-toggle {
