@@ -55,11 +55,8 @@ The shop writes every invoice. On **Invoices**, he picks a customer or an appoin
 
 ## Admin dashboard
 
-Dashboard sections:
+Dashboard is the shop work:
 
-- **Website** edits each page as blocks: headline, text, photo, and button. Shop details on that screen are the header button, phone, text number, email, address, hours, and footer description. Services can be added, reordered, or removed, and each one can show its own price.
-- **Look** sets the color scheme, type, and corners for the whole site, plus the logo and site name.
-- **Pages** is the menu. Each page can be shown, hidden, and reordered there. The page name is the menu link. Custom pages can be added or removed. Their words are edited under Website. Deleting a custom page also removes its sections and its menu link.
 - **Customer updates** are notes for signed-in customers.
 - **Review approvals** publishes or hides a submitted review.
 - **Reservations** lists every booking, including guests. A receipt can be started from a request.
@@ -67,9 +64,17 @@ Dashboard sections:
 - **Customers** lists account names, emails, and signup dates through an admin-only database function.
 - **Garages** shows vehicles saved from signed-in bookings.
 
+## Content Management
+
+An admin opens **Account**, then **Content Management** in Settings.
+
+- **Website** edits each page as blocks: headline, text, photo, and button. Shop details on that screen are the header button, phone, text number, email, address, hours, and footer description. Services can be added, reordered, or removed, and each one can show its own price.
+- **Look** sets the color scheme, type, and corners for the whole site, plus the logo and site name.
+- **Pages** is the menu. Each page can be shown, hidden, and reordered there. The page name is the menu link. Custom pages can be added or removed. Their words are edited under Website. Deleting a custom page also removes its sections and its menu link.
+
 Published pages, sections, and menu links are public. Reservation rows and photos are not. Invoice rows are visible to an admin, to the account the invoice was saved on, and to a signed-in user whose email matches the invoice. Customer garage rows belong to that account. The admin can read them.
 
-The booking form fields, the review form, and the receipt layout are part of the app. The shop edits the words, photos, service prices, buttons, menu, and contact details from the dashboard.
+The booking form fields, the review form, and the receipt layout are part of the app. The shop edits the words, photos, service prices, buttons, menu, and contact details from Content Management in Settings.
 
 ## Reservations and reviews
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import AdminDashboard from './AdminDashboard'
 import CustomerDashboard from './CustomerDashboard'
 import { supabase } from '../utils/supabase'
 
@@ -221,6 +222,10 @@ export default function Account() {
   }
 
   if (!loadingSession && user && profile?.role === 'admin') {
+    if (settingsView === 'content') {
+      return <AdminDashboard user={user} mode="content" onBack={() => openSettings('menu')} />
+    }
+
     return (
       <section className="account-section">
         <header className="account-page-header">
@@ -243,6 +248,13 @@ export default function Account() {
               <span>
                 <strong>Password</strong>
                 <small>Change how you sign in</small>
+              </span>
+              <span className="account-settings-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" onClick={() => openSettings('content')}>
+              <span>
+                <strong>Content Management</strong>
+                <small>Pages, look, and the words on the site</small>
               </span>
               <span className="account-settings-chevron" aria-hidden="true">›</span>
             </button>

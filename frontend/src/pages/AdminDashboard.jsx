@@ -386,48 +386,53 @@ function CustomerManager() {
   )
 }
 
-export default function AdminDashboard({ user, initialTab = 'content' }) {
-  const [tab, setTab] = useState(initialTab)
+const WORK_TABS = [
+  ['updates', 'Customer Updates'],
+  ['reviews', 'Review Approvals'],
+  ['reservations', 'Reservations'],
+  ['invoices', 'Invoices'],
+  ['customers', 'Customers'],
+  ['garages', 'Garages'],
+]
+
+const CONTENT_TABS = [
+  ['content', 'Website'],
+  ['design', 'Look'],
+  ['pages', 'Pages'],
+]
+
+export default function AdminDashboard({ user, mode = 'work', onBack }) {
+  const tabs = mode === 'content' ? CONTENT_TABS : WORK_TABS
+  const [tab, setTab] = useState(tabs[0][0])
 
   return (
     <section className="cms-admin-section">
+      {onBack && (
+        <button type="button" className="btn-secondary account-settings-back" onClick={onBack}>
+          Back to settings
+        </button>
+      )}
       <header className="cms-admin-header">
         <div>
-          <p className="page-eyebrow">Admin dashboard</p>
-          <h1>Manage your website</h1>
+          <p className="page-eyebrow">{mode === 'content' ? 'Settings' : 'Admin dashboard'}</p>
+          <h1>{mode === 'content' ? 'Content Management' : 'Dashboard'}</h1>
           <p>{user.email}</p>
         </div>
       </header>
 
       <div className="cms-dashboard-layout">
-        <nav className="cms-sidebar" aria-label="Dashboard navigation">
-          <button type="button" aria-current={tab === 'content' ? 'page' : undefined} className={tab === 'content' ? 'is-active' : ''} onClick={() => setTab('content')}>
-            Website
-          </button>
-          <button type="button" aria-current={tab === 'design' ? 'page' : undefined} className={tab === 'design' ? 'is-active' : ''} onClick={() => setTab('design')}>
-            Look
-          </button>
-          <button type="button" aria-current={tab === 'pages' ? 'page' : undefined} className={tab === 'pages' ? 'is-active' : ''} onClick={() => setTab('pages')}>
-            Pages
-          </button>
-          <button type="button" aria-current={tab === 'updates' ? 'page' : undefined} className={tab === 'updates' ? 'is-active' : ''} onClick={() => setTab('updates')}>
-            Customer Updates
-          </button>
-          <button type="button" aria-current={tab === 'reviews' ? 'page' : undefined} className={tab === 'reviews' ? 'is-active' : ''} onClick={() => setTab('reviews')}>
-            Review Approvals
-          </button>
-          <button type="button" aria-current={tab === 'reservations' ? 'page' : undefined} className={tab === 'reservations' ? 'is-active' : ''} onClick={() => setTab('reservations')}>
-            Reservations
-          </button>
-          <button type="button" aria-current={tab === 'invoices' ? 'page' : undefined} className={tab === 'invoices' ? 'is-active' : ''} onClick={() => setTab('invoices')}>
-            Invoices
-          </button>
-          <button type="button" aria-current={tab === 'customers' ? 'page' : undefined} className={tab === 'customers' ? 'is-active' : ''} onClick={() => setTab('customers')}>
-            Customers
-          </button>
-          <button type="button" aria-current={tab === 'garages' ? 'page' : undefined} className={tab === 'garages' ? 'is-active' : ''} onClick={() => setTab('garages')}>
-            Garages
-          </button>
+        <nav className="cms-sidebar" aria-label={mode === 'content' ? 'Content management' : 'Dashboard navigation'}>
+          {tabs.map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              aria-current={tab === id ? 'page' : undefined}
+              className={tab === id ? 'is-active' : ''}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
 
         <div className="cms-dashboard-main">

@@ -964,7 +964,12 @@ section.hero {
 }
 
 .account-settings-back {
+	width: auto;
 	margin-bottom: 1.25rem;
+	padding: 0.5rem 0.9rem;
+	font-size: 0.875rem;
+	line-height: 1.2;
+	white-space: nowrap;
 }
 
 .account-settings-signout {
