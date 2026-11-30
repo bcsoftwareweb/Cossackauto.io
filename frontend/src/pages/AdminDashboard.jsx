@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { SITE_PAGES } from '../components/SiteContent'
 import CmsImageField from '../components/CmsImageField'
+import AdminInvoices from './AdminInvoices'
 import GarageManager from './GarageManager'
 import ReservationManager from './ReservationManager'
 import SiteDesignManager from './SiteDesignManager'
@@ -716,6 +717,9 @@ export default function AdminDashboard({ user, onSignOut }) {
           <button type="button" aria-current={tab === 'reservations' ? 'page' : undefined} className={tab === 'reservations' ? 'is-active' : ''} onClick={() => setTab('reservations')}>
             Reservations
           </button>
+          <button type="button" aria-current={tab === 'invoices' ? 'page' : undefined} className={tab === 'invoices' ? 'is-active' : ''} onClick={() => setTab('invoices')}>
+            Invoices
+          </button>
           <button type="button" aria-current={tab === 'customers' ? 'page' : undefined} className={tab === 'customers' ? 'is-active' : ''} onClick={() => setTab('customers')}>
             Customers
           </button>
@@ -737,6 +741,8 @@ export default function AdminDashboard({ user, onSignOut }) {
                     ? <ReviewManager />
                     : tab === 'reservations'
                       ? <ReservationManager />
+                      : tab === 'invoices'
+                        ? <AdminInvoices />
                       : tab === 'garages'
                       ? <GarageManager />
                       : <CustomerManager />}

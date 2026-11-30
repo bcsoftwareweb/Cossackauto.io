@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { supabase } from '../utils/supabase'
 import AppointmentReceipt from '../components/AppointmentReceipt'
+import AdminInvoices from './AdminInvoices'
 import { INVOICE_COLUMNS, formatMoney, invoiceDocument, invoiceSchemaMessage } from '../utils/invoice'
 
 export default function CustomerInvoices() {
+  const { profile } = useOutletContext()
+  if (!profile) return <p role="status">Loading...</p>
+  if (profile.role === 'admin') return <AdminInvoices />
+  return <CustomerInvoiceList />
+}
+
+function CustomerInvoiceList() {
   const [invoices, setInvoices] = useState([])
   const [openId, setOpenId] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -36,7 +45,7 @@ export default function CustomerInvoices() {
       <div className="cms-manager-heading">
         <div>
           <h2>Invoices</h2>
-          <p>Receipts from the shop are kept here. You can print or save each one.</p>
+          <p>Invoices added to this account are kept here. You can print or save each one.</p>
         </div>
         {!loading && !loadError && (
           <span className="cms-review-pending-count">
@@ -82,7 +91,7 @@ export default function CustomerInvoices() {
         </div>
       ) : (
         <div className="cms-empty-state">
-          <p>The shop has not sent an invoice yet.</p>
+          <p>No invoice has been added yet.</p>
         </div>
       )}
     </div>
