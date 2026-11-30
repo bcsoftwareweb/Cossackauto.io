@@ -17,7 +17,6 @@ export const INVOICE_COLUMNS = [
   'transaction_id',
   'payment_method',
   'transaction_type',
-  'auth_code',
   'created_at',
 ].join(', ')
 
@@ -72,7 +71,6 @@ export function invoiceDocument(row) {
     transactionId: row.transaction_id || '',
     paymentMethod: row.payment_method || '',
     transactionType: row.transaction_type || '',
-    authCode: row.auth_code || '',
   }
 }
 
@@ -119,7 +117,6 @@ export function invoiceBlocks(invoice, shop) {
     ['Transaction ID:', filled(invoice.transactionId)],
     ['Payment Method:', filled(invoice.paymentMethod)],
     ['Transaction Type:', filled(invoice.transactionType)],
-    ['Auth Code:', filled(invoice.authCode)],
   ].filter(([, value]) => value)
 
   const shopLines = [

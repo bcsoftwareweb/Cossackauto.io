@@ -842,7 +842,6 @@ create table if not exists public.invoices (
   transaction_id text not null default '',
   payment_method text not null default '',
   transaction_type text not null default '',
-  auth_code text not null default '',
   created_at timestamptz not null default now(),
   constraint invoices_total_nonnegative check (total_amount >= 0),
   constraint invoices_email_present check (length(trim(customer_email)) > 3),
@@ -857,6 +856,7 @@ create index if not exists invoices_customer_email_idx on public.invoices (lower
 
 alter table public.invoices drop column if exists email_html;
 alter table public.invoices drop column if exists emailed_at;
+alter table public.invoices drop column if exists auth_code;
 
 alter table public.invoices enable row level security;
 
@@ -865,7 +865,7 @@ grant usage, select on sequence public.invoice_number_seq to authenticated;
 grant insert (
   owner_id, reservation_id, customer_name, customer_email, customer_phone, customer_address,
   vehicle, service, notes, description, total_amount, currency, paid_at,
-  transaction_id, payment_method, transaction_type, auth_code
+  transaction_id, payment_method, transaction_type
 ) on table public.invoices to authenticated;
 
 revoke update on table public.invoices from authenticated;
@@ -874,7 +874,7 @@ grant select (
   id, invoice_number, owner_id, reservation_id, created_by,
   customer_name, customer_email, customer_phone, customer_address,
   vehicle, service, notes, description, total_amount, currency, paid_at,
-  transaction_id, payment_method, transaction_type, auth_code, created_at
+  transaction_id, payment_method, transaction_type, created_at
 ) on table public.invoices to authenticated;
 
 drop policy if exists "Admins can create invoices" on public.invoices;

@@ -31,7 +31,6 @@ function emptyDraft() {
     transaction_id: '',
     payment_method: '',
     transaction_type: 'Invoice',
-    auth_code: '',
   }
 }
 
@@ -191,7 +190,6 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
         transaction_id: draft.transaction_id.trim(),
         payment_method: draft.payment_method.trim(),
         transaction_type: draft.transaction_type.trim(),
-        auth_code: draft.auth_code.trim(),
       }
       const inserted = await supabase.from('invoices').insert(payload).select(INVOICE_COLUMNS).single()
       if (inserted.error) throw inserted.error
@@ -308,10 +306,6 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
             <label className="cms-field" htmlFor={fieldId('type')}>
               <span>Transaction type</span>
               <input id={fieldId('type')} value={draft.transaction_type} onChange={event => updateField('transaction_type', event.target.value)} maxLength={80} />
-            </label>
-            <label className="cms-field" htmlFor={fieldId('auth')}>
-              <span>Auth code</span>
-              <input id={fieldId('auth')} value={draft.auth_code} onChange={event => updateField('auth_code', event.target.value)} maxLength={40} />
             </label>
           </div>
           {error && <p className="account-message account-message--error" role="alert">{error}</p>}
