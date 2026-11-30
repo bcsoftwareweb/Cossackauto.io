@@ -589,3 +589,105 @@ drop policy if exists "Admins can delete site media" on storage.objects;
 create policy "Admins can delete site media"
   on storage.objects for delete to authenticated
   using (bucket_id = 'site-media' and public.is_admin());
+
+-- Customer garage: each account owns vehicles, and the shop posts updates on those vehicles.
+create table if not exists public.customer_vehicles (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  year smallint not null check (year between 1985 and 2100),
+  make text not null check (length(trim(make)) between 1 and 60),
+  model text not null check (length(trim(model)) between 1 and 60),
+  nickname text not null default '' check (length(nickname) <= 60),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists customer_vehicles_owner_id_idx
+  on public.customer_vehicles (owner_id, created_at desc);
+
+alter table public.customer_vehicles enable row level security;
+
+revoke all on table public.customer_vehicles from public, anon, authenticated;
+grant select on table public.customer_vehicles to authenticated;
+grant insert (owner_id, year, make, model, nickname) on table public.customer_vehicles to authenticated;
+grant update (year, make, model, nickname) on table public.customer_vehicles to authenticated;
+grant delete on table public.customer_vehicles to authenticated;
+
+drop policy if exists "Customers can read their own vehicles" on public.customer_vehicles;
+create policy "Customers can read their own vehicles"
+  on public.customer_vehicles for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists "Customers can add their own vehicles" on public.customer_vehicles;
+create policy "Customers can add their own vehicles"
+  on public.customer_vehicles for insert to authenticated
+  with check (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists "Customers can update their own vehicles" on public.customer_vehicles;
+create policy "Customers can update their own vehicles"
+  on public.customer_vehicles for update to authenticated
+  using (owner_id = auth.uid() or public.is_admin())
+  with check (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists "Customers can delete their own vehicles" on public.customer_vehicles;
+create policy "Customers can delete their own vehicles"
+  on public.customer_vehicles for delete to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+create table if not exists public.vehicle_updates (
+  id uuid primary key default gen_random_uuid(),
+  vehicle_id uuid not null references public.customer_vehicles(id) on delete cascade,
+  title text not null check (length(trim(title)) between 1 and 140),
+  body text not null check (length(trim(body)) between 1 and 4000),
+  is_published boolean not null default false,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists vehicle_updates_vehicle_id_idx
+  on public.vehicle_updates (vehicle_id, created_at desc);
+
+alter table public.vehicle_updates enable row level security;
+
+revoke all on table public.vehicle_updates from public, anon, authenticated;
+grant select on table public.vehicle_updates to authenticated;
+grant insert (vehicle_id, title, body, is_published) on table public.vehicle_updates to authenticated;
+grant update (title, body, is_published) on table public.vehicle_updates to authenticated;
+grant delete on table public.vehicle_updates to authenticated;
+
+drop policy if exists "Customers can read published updates for their vehicles" on public.vehicle_updates;
+create policy "Customers can read published updates for their vehicles"
+  on public.vehicle_updates for select to authenticated
+  using (
+    public.is_admin()
+    or (
+      is_published
+      and exists (
+        select 1
+        from public.customer_vehicles
+        where id = vehicle_updates.vehicle_id
+          and owner_id = auth.uid()
+      )
+    )
+  );
+
+drop policy if exists "Admins can insert vehicle updates" on public.vehicle_updates;
+create policy "Admins can insert vehicle updates"
+  on public.vehicle_updates for insert to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "Admins can update vehicle updates" on public.vehicle_updates;
+create policy "Admins can update vehicle updates"
+  on public.vehicle_updates for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Admins can delete vehicle updates" on public.vehicle_updates;
+create policy "Admins can delete vehicle updates"
+  on public.vehicle_updates for delete to authenticated
+  using (public.is_admin());
+
+drop trigger if exists set_vehicle_updates_updated_at on public.vehicle_updates;
+create trigger set_vehicle_updates_updated_at
+  before update on public.vehicle_updates
+  for each row execute function public.set_content_updated_at();

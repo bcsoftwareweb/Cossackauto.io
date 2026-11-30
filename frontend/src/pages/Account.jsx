@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import CustomerDashboard from './CustomerDashboard'
 import { supabase } from '../utils/supabase'
 
 const initialForm = { fullName: '', email: '', password: '', confirmPassword: '' }
@@ -160,34 +161,29 @@ export default function Account() {
     }
   }
 
+  if (!loadingSession && user) {
+    return (
+      <CustomerDashboard
+        user={user}
+        profile={profile}
+        profileError={profileError}
+        sessionMessage={sessionMessage}
+        sessionError={sessionError}
+        submitting={submitting}
+        onSignOut={onSignOut}
+      />
+    )
+  }
+
   return (
     <section className="account-section">
       <header className="account-page-header">
         <p className="page-eyebrow">Account access</p>
-        <h1>{user ? 'Account details' : 'Sign in or sign up'}</h1>
+        <h1>Sign in or sign up</h1>
       </header>
 
       {loadingSession ? (
         <p role="status">Checking your account...</p>
-      ) : user ? (
-        <div className="account-card account-signed-in">
-          <p className="account-email">{user.email}</p>
-          {profile ? (
-            <p className="account-role">
-              {profile.full_name ? `${profile.full_name} · ` : ''}
-              {profile.role === 'admin' ? 'Administrator' : 'Account'}
-            </p>
-          ) : profileError ? (
-            <p className="account-message account-message--error" role="alert">{profileError}</p>
-          ) : (
-            <p role="status">Loading account details...</p>
-          )}
-          {sessionMessage && <p className="account-message" role="status">{sessionMessage}</p>}
-          {sessionError && <p className="account-message account-message--error" role="alert">{sessionError}</p>}
-          <button type="button" className="btn-secondary account-submit" onClick={onSignOut} disabled={submitting}>
-            {submitting ? 'Signing out...' : 'Sign out'}
-          </button>
-        </div>
       ) : (
         <article className="account-card">
           {sessionError && <p className="account-message account-message--error" role="alert">{sessionError}</p>}

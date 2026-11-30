@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import Footer from './components/Footer'
@@ -10,6 +10,7 @@ import Home from './pages/Home'
 import Services from './pages/Services'
 import Reviews from './pages/Reviews'
 import Account from './pages/Account'
+import CustomerGarage from './pages/CustomerGarage'
 import AdminAccount from './pages/AdminAccount'
 import CustomerUpdates from './pages/CustomerUpdates'
 import CustomPage from './pages/CustomPage'
@@ -38,7 +39,10 @@ export default function App() {
             <Route path="/services" element={<Services />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/reservation" element={<Reservation />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/account" element={<Account />}>
+              <Route index element={<Navigate to="garage" replace />} />
+              <Route path="garage" element={<CustomerGarage />} />
+            </Route>
             <Route path="/admin" element={<AdminAccount />} />
             <Route path="/updates" element={<CustomerUpdates />} />
             <Route path="/pages/:slug" element={<CustomPage />} />
