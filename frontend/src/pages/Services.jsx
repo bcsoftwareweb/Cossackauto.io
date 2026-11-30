@@ -45,6 +45,7 @@ export default function Services() {
                 />
               )}
               <h3>{service.title}</h3>
+              {String(service.price || '').trim() && <p className="service-price">{service.price}</p>}
               <p className="cms-section-body">{service.body ?? service.desc}</p>
               <div className="mt-auto">
                 <Link to="/reservation" state={{ prefill: service.title }} className="service-book">{service.button_label || 'Book appointment'}</Link>

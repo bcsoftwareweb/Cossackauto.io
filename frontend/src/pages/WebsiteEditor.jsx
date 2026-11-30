@@ -22,6 +22,7 @@ const EMPTY_SECTION = {
   title: '',
   body: '',
   image_path: '',
+  price: '',
   button_label: '',
   button_url: '',
   sort_order: 100,
@@ -61,7 +62,7 @@ function canDelete(section) {
 function fieldSet(section) {
   if (section.section_key === 'home-secondary-link') return ['title', 'button_url']
   if (section.section_key === 'services-note') return ['body']
-  if (section.section_type === 'service') return ['title', 'body', 'image', 'button_label']
+  if (section.section_type === 'service') return ['title', 'price', 'body', 'image', 'button_label']
   if (section.section_type === 'profile') return ['eyebrow', 'title', 'body', 'image', 'button_label', 'button_url']
   return ['eyebrow', 'title', 'body', 'image', 'button_label', 'button_url']
 }
@@ -80,6 +81,7 @@ function fieldLabel(section, field) {
     if (section.section_type === 'profile') return 'About the owner'
     return 'Text'
   }
+  if (field === 'price') return 'Price'
   if (field === 'button_label') return section.section_type === 'service' ? 'Booking button text' : 'Button text'
   return 'Button link'
 }
@@ -90,7 +92,7 @@ function blockHint(section) {
   if (section.section_type === 'hero') return 'The first thing visitors see on the home page.'
   if (section.section_type === 'intro') return 'The heading at the top of this page.'
   if (section.section_type === 'profile') return 'The owner photo and story on the About page.'
-  if (section.section_type === 'service') return 'One card on the Services page. Booking opens the appointment form with this service filled in.'
+  if (section.section_type === 'service') return 'One card on the Services page. The price is shown on the card. Leave it blank to hide it. Booking opens the appointment form with this service filled in.'
   return 'A text and photo block on this page.'
 }
 
@@ -117,12 +119,20 @@ export default function WebsiteEditor({ user }) {
     setLoading(true)
     setLoadError('')
     try {
-      const [sectionsResult, pagesResult, settingsResult] = await Promise.all([
-        supabase
+      const sectionColumns = 'id, page_slug, section_key, section_type, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published'
+      let sectionsResult = await supabase
+        .from('site_sections')
+        .select(`${sectionColumns}, price`)
+        .order('page_slug', { ascending: true })
+        .order('sort_order', { ascending: true })
+      if (sectionsResult.error && /price|column|schema cache/i.test(sectionsResult.error.message || '')) {
+        sectionsResult = await supabase
           .from('site_sections')
-          .select('id, page_slug, section_key, section_type, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published')
+          .select(sectionColumns)
           .order('page_slug', { ascending: true })
-          .order('sort_order', { ascending: true }),
+          .order('sort_order', { ascending: true })
+      }
+      const [pagesResult, settingsResult] = await Promise.all([
         supabase
           .from('site_pages')
           .select('slug, title, is_published')
@@ -173,6 +183,7 @@ export default function WebsiteEditor({ user }) {
       ...EMPTY_SECTION,
       ...section,
       image_path: section.image_path ?? '',
+      price: section.price ?? '',
       button_label: section.button_label ?? '',
       button_url: section.button_url ?? '',
     })
@@ -249,6 +260,7 @@ export default function WebsiteEditor({ user }) {
         title,
         body,
         image_path: form.image_path || null,
+        price: form.price.trim(),
         button_label: form.button_label.trim() || null,
         button_url: safeUrl,
         is_published: PROTECTED_KEYS.has(editing.section_key) ? true : Boolean(form.is_published),
@@ -261,11 +273,13 @@ export default function WebsiteEditor({ user }) {
         .single()
       if (error) throw error
       setSections(current => current.map(section => (section.id === data.id ? data : section)))
-      setForm(current => ({ ...current, ...data, image_path: data.image_path ?? '', button_label: data.button_label ?? '', button_url: data.button_url ?? '' }))
+      setForm(current => ({ ...current, ...data, image_path: data.image_path ?? '', price: data.price ?? '', button_label: data.button_label ?? '', button_url: data.button_url ?? '' }))
       setMessage('Saved. Refresh the page on the site to see it.')
     } catch (error) {
       console.error('Saving website block failed:', error)
-      setFormError(error.message || 'This block could not be saved.')
+      setFormError(/price/i.test(error.message || '') && needsSchema(error)
+        ? 'Prices need the latest database schema. Open the Supabase SQL Editor, run schema.sql, then try again.'
+        : (error.message || 'This block could not be saved.'))
     } finally {
       setSaving(false)
     }
@@ -468,6 +482,12 @@ export default function WebsiteEditor({ user }) {
                 <label className="cms-field">
                   <span>{fieldLabel(editing, 'title')}</span>
                   <input value={form.title} onChange={event => updateForm('title', event.target.value)} maxLength={180} />
+                </label>
+              )}
+              {fieldSet(editing).includes('price') && (
+                <label className="cms-field">
+                  <span>{fieldLabel(editing, 'price')}</span>
+                  <input value={form.price} onChange={event => updateForm('price', event.target.value)} maxLength={40} placeholder="$80 or From $120" />
                 </label>
               )}
               {fieldSet(editing).includes('body') && (

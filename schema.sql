@@ -232,6 +232,39 @@ alter table public.site_settings add constraint site_settings_book_label_len che
 grant update (phone, sms, email, address, hours, tagline, book_label)
   on table public.site_settings to authenticated;
 
+alter table public.site_settings
+  add column if not exists page_background_color text not null default '#efe7dd',
+  add column if not exists surface_color text not null default '#faf7f2',
+  add column if not exists text_color text not null default '#0f1113',
+  add column if not exists footer_background_color text not null default '#0f1113',
+  add column if not exists footer_text_color text not null default '#efe7dd',
+  add column if not exists button_text_color text not null default '#efe7dd',
+  add column if not exists font_choice text not null default 'modern',
+  add column if not exists corner_style text not null default 'soft';
+
+alter table public.site_settings drop constraint if exists site_settings_page_background_color_hex;
+alter table public.site_settings add constraint site_settings_page_background_color_hex check (page_background_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_surface_color_hex;
+alter table public.site_settings add constraint site_settings_surface_color_hex check (surface_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_text_color_hex;
+alter table public.site_settings add constraint site_settings_text_color_hex check (text_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_footer_background_color_hex;
+alter table public.site_settings add constraint site_settings_footer_background_color_hex check (footer_background_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_footer_text_color_hex;
+alter table public.site_settings add constraint site_settings_footer_text_color_hex check (footer_text_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_button_text_color_hex;
+alter table public.site_settings add constraint site_settings_button_text_color_hex check (button_text_color ~ '^#[0-9A-Fa-f]{6}$');
+alter table public.site_settings drop constraint if exists site_settings_font_choice_check;
+alter table public.site_settings add constraint site_settings_font_choice_check check (font_choice in ('modern', 'classic', 'simple'));
+alter table public.site_settings drop constraint if exists site_settings_corner_style_check;
+alter table public.site_settings add constraint site_settings_corner_style_check check (corner_style in ('sharp', 'soft', 'round'));
+
+grant update (
+  page_background_color, surface_color, text_color,
+  footer_background_color, footer_text_color, button_text_color,
+  font_choice, corner_style
+) on table public.site_settings to authenticated;
+
 create table if not exists public.site_navigation (
   id uuid primary key default gen_random_uuid(),
   label text not null check (length(trim(label)) between 1 and 60),
@@ -354,13 +387,20 @@ $$;
 alter table public.site_sections
   add column if not exists eyebrow text not null default '';
 
+alter table public.site_sections
+  add column if not exists price text not null default '';
+
+alter table public.site_sections drop constraint if exists site_sections_price_len;
+alter table public.site_sections
+  add constraint site_sections_price_len check (char_length(price) <= 40);
+
 alter table public.site_sections enable row level security;
 
 revoke all on table public.site_sections from public, anon, authenticated;
 grant select on table public.site_sections to anon, authenticated;
-grant insert (page_slug, section_type, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published)
+grant insert (page_slug, section_type, eyebrow, title, body, price, image_path, button_label, button_url, sort_order, is_published)
   on table public.site_sections to authenticated;
-grant update (page_slug, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published)
+grant update (page_slug, eyebrow, title, body, price, image_path, button_label, button_url, sort_order, is_published)
   on table public.site_sections to authenticated;
 grant delete on table public.site_sections to authenticated;
 
@@ -775,7 +815,7 @@ create policy "Admins can view reservation photos"
 
 -- Invoices are written by the admin. He emails the receipt from his own mail.
 -- When the address matches an account, the customer can also open, print, and save it.
--- Re-run this file in the Supabase SQL Editor after pulling.
+-- This script is safe to re-run. It also covers the garage and the shop-detail columns.
 
 drop function if exists public.send_invoice_email(uuid);
 drop table if exists public.shop_email_settings;

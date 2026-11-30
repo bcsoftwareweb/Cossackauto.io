@@ -35,7 +35,7 @@ img { max-width: 100%; height: auto; display: block; }
 body,
 h1, h2, h3, h4, h5, h6,
 p, a, button, input, select, textarea, label {
-	font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	font-family: var(--site-font, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
 }
 
 body {
@@ -109,13 +109,13 @@ section.hero {
 
 .btn-primary {
 	background-color: var(--color-red);
-	color: var(--color-offwhite);
+	color: var(--button-text, var(--color-offwhite));
 	border: 1px solid var(--color-red);
 }
 
 .btn-primary:hover {
-	background-color: #7a0d15;
-	border-color: #7a0d15;
+	background-color: color-mix(in srgb, var(--color-red) 82%, black);
+	border-color: color-mix(in srgb, var(--color-red) 82%, black);
 }
 
 .btn-secondary {
@@ -150,8 +150,8 @@ section.hero {
 /* Header */
 .site-header,
 .site-footer {
-	background-color: var(--color-charcoal);
-	color: var(--color-offwhite);
+	background-color: var(--footer-background, var(--color-charcoal));
+	color: var(--footer-text, var(--color-offwhite));
 	width: 100%;
 }
 
@@ -330,7 +330,7 @@ section.hero {
 	align-items: center;
 	gap: 0.75rem;
 	text-decoration: none;
-	color: var(--color-offwhite);
+	color: var(--footer-text, var(--color-offwhite));
 }
 
 .footer-logo img {
@@ -351,7 +351,7 @@ section.hero {
 	margin: 1rem 0 0;
 	font-size: 0.9375rem;
 	line-height: 1.65;
-	color: rgba(239, 231, 221, 0.68);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 72%, transparent);
 }
 
 .footer-heading {
@@ -360,7 +360,7 @@ section.hero {
 	font-weight: 600;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	color: rgba(239, 231, 221, 0.9);
+	color: var(--footer-text, #efe7dd);
 }
 
 .footer-links,
@@ -379,7 +379,7 @@ section.hero {
 .footer-links a,
 .footer-contact a,
 .footer-cta-link {
-	color: rgba(239, 231, 221, 0.78);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 82%, transparent);
 	font-size: 0.9375rem;
 	text-decoration: none;
 	transition: color 0.15s ease;
@@ -388,7 +388,7 @@ section.hero {
 .footer-links a:hover,
 .footer-contact a:hover,
 .footer-cta-link:hover {
-	color: var(--color-offwhite);
+	color: var(--footer-text, var(--color-offwhite));
 }
 
 .footer-contact-label {
@@ -397,17 +397,17 @@ section.hero {
 	font-weight: 500;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: rgba(239, 231, 221, 0.45);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 55%, transparent);
 	margin-bottom: 0.15rem;
 }
 
 .footer-cta-link {
-	color: var(--color-offwhite);
+	color: var(--footer-text, var(--color-offwhite));
 	font-weight: 600;
 }
 
 .footer-cta-link:hover {
-	color: #fff;
+	color: var(--footer-text, #fff);
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
@@ -417,7 +417,7 @@ section.hero {
 	justify-content: space-between;
 	gap: 1rem;
 	font-size: 0.9375rem;
-	color: rgba(239, 231, 221, 0.78);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 82%, transparent);
 	padding: 0.35rem 0;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -427,7 +427,7 @@ section.hero {
 }
 
 .footer-hours li span:first-child {
-	color: rgba(239, 231, 221, 0.55);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 62%, transparent);
 }
 
 .footer-bottom {
@@ -438,7 +438,7 @@ section.hero {
 .footer-copy {
 	margin: 0;
 	font-size: 0.8125rem;
-	color: rgba(239, 231, 221, 0.45);
+	color: color-mix(in srgb, var(--footer-text, #efe7dd) 55%, transparent);
 	text-align: center;
 }
 
@@ -663,6 +663,15 @@ section.hero {
 
 .service-card h3 {
 	margin: 0 0 0.5rem;
+}
+
+.service-card .service-price {
+	flex: none;
+	margin: 0 0 0.75rem;
+	color: var(--color-red);
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.3;
 }
 
 .service-card p {

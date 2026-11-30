@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import CmsImageField from '../components/CmsImageField'
 import { getSafeContentUrl } from '../components/SiteContent'
-import { DEFAULT_SITE_SETTINGS, SITE_HEADER_UPDATED_EVENT } from '../config/siteSettings'
+import { COLOR_PRESETS, DEFAULT_SITE_SETTINGS, SITE_HEADER_UPDATED_EVENT } from '../config/siteSettings'
 import { supabase } from '../utils/supabase'
 
 const EMPTY_NAVIGATION_ITEM = {
@@ -36,7 +36,7 @@ export default function SiteDesignManager({ user }) {
       const [settingsResult, navigationResult, pagesResult] = await Promise.all([
         supabase
           .from('site_settings')
-          .select('id, site_name, logo_path, header_background_color, header_text_color, header_accent_color')
+          .select('id, site_name, logo_path, header_background_color, header_text_color, header_accent_color, page_background_color, surface_color, text_color, footer_background_color, footer_text_color, button_text_color, font_choice, corner_style')
           .eq('id', 1)
           .maybeSingle(),
         supabase
@@ -49,6 +49,16 @@ export default function SiteDesignManager({ user }) {
           .order('title', { ascending: true }),
       ])
 
+      if (settingsResult.error && /column|schema cache/i.test(settingsResult.error.message || '')) {
+        const fallback = await supabase
+          .from('site_settings')
+          .select('id, site_name, logo_path, header_background_color, header_text_color, header_accent_color')
+          .eq('id', 1)
+          .maybeSingle()
+        if (fallback.error) throw fallback.error
+        settingsResult.data = fallback.data
+        settingsResult.error = null
+      }
       if (settingsResult.error) throw settingsResult.error
       if (navigationResult.error) throw navigationResult.error
       if (pagesResult.error) throw pagesResult.error
@@ -79,6 +89,14 @@ export default function SiteDesignManager({ user }) {
         header_background_color: settings.header_background_color,
         header_text_color: settings.header_text_color,
         header_accent_color: settings.header_accent_color,
+        page_background_color: settings.page_background_color,
+        surface_color: settings.surface_color,
+        text_color: settings.text_color,
+        footer_background_color: settings.footer_background_color,
+        footer_text_color: settings.footer_text_color,
+        button_text_color: settings.button_text_color,
+        font_choice: settings.font_choice,
+        corner_style: settings.corner_style,
       }
       const { data, error } = await supabase
         .from('site_settings')
@@ -93,7 +111,9 @@ export default function SiteDesignManager({ user }) {
       setMessage('Site identity and header design saved.')
     } catch (error) {
       console.error('Saving site design settings failed:', error)
-      setFormError(error.message || 'Site design settings could not be saved.')
+      setFormError(/column|schema cache/i.test(error.message || '')
+        ? 'The color scheme needs the latest database schema. Open the Supabase SQL Editor, run schema.sql, then try again.'
+        : (error.message || 'Site design settings could not be saved.'))
     } finally {
       setSavingSettings(false)
     }
@@ -189,8 +209,8 @@ export default function SiteDesignManager({ user }) {
     <div className="cms-manager">
       <div className="cms-manager-heading">
         <div>
-          <h2>Header and navigation</h2>
-          <p>Change the logo, site name, header colors, and menu. Phone, hours, and footer text are edited under Website.</p>
+          <h2>Look and menu</h2>
+          <p>Set the colors, type, and corners for the whole site, then arrange the menu. Words, photos, and prices are edited under Website.</p>
         </div>
       </div>
 
@@ -202,7 +222,22 @@ export default function SiteDesignManager({ user }) {
       {!loadError && (
         <>
           <form className="cms-editor-card cms-design-settings" onSubmit={saveSettings}>
-            <h3>Site identity and header style</h3>
+            <h3>Color scheme</h3>
+            <p className="cms-field-hint">Pick a starting look, then adjust any color. Saving applies it across the header, pages, buttons, and footer.</p>
+            <div className="cms-page-switcher">
+              {COLOR_PRESETS.map(preset => (
+                <button
+                  type="button"
+                  key={preset.label}
+                  onClick={() => {
+                    const { label, ...colors } = preset
+                    setSettings(current => ({ ...current, ...colors }))
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             <label className="cms-field">
               <span>Site name</span>
               <input
@@ -219,33 +254,45 @@ export default function SiteDesignManager({ user }) {
               label="Site logo"
             />
             <div className="cms-design-colors">
-              <label className="cms-field">
-                <span>Header background</span>
-                <input
-                  type="color"
-                  value={settings.header_background_color}
-                  onChange={event => setSettings(current => ({ ...current, header_background_color: event.target.value }))}
-                />
-              </label>
-              <label className="cms-field">
-                <span>Header text</span>
-                <input
-                  type="color"
-                  value={settings.header_text_color}
-                  onChange={event => setSettings(current => ({ ...current, header_text_color: event.target.value }))}
-                />
-              </label>
-              <label className="cms-field">
-                <span>Button accent</span>
-                <input
-                  type="color"
-                  value={settings.header_accent_color}
-                  onChange={event => setSettings(current => ({ ...current, header_accent_color: event.target.value }))}
-                />
-              </label>
+              {[
+                ['page_background_color', 'Page background'],
+                ['surface_color', 'Cards'],
+                ['text_color', 'Text'],
+                ['header_accent_color', 'Accent'],
+                ['button_text_color', 'Button text'],
+                ['header_background_color', 'Header background'],
+                ['header_text_color', 'Header text'],
+                ['footer_background_color', 'Footer background'],
+                ['footer_text_color', 'Footer text'],
+              ].map(([field, label]) => (
+                <label className="cms-field" key={field}>
+                  <span>{label}</span>
+                  <input
+                    type="color"
+                    value={settings[field]}
+                    onChange={event => setSettings(current => ({ ...current, [field]: event.target.value }))}
+                  />
+                </label>
+              ))}
             </div>
+            <label className="cms-field">
+              <span>Type</span>
+              <select value={settings.font_choice} onChange={event => setSettings(current => ({ ...current, font_choice: event.target.value }))}>
+                <option value="modern">Modern</option>
+                <option value="classic">Classic</option>
+                <option value="simple">Simple</option>
+              </select>
+            </label>
+            <label className="cms-field">
+              <span>Corners</span>
+              <select value={settings.corner_style} onChange={event => setSettings(current => ({ ...current, corner_style: event.target.value }))}>
+                <option value="sharp">Sharp</option>
+                <option value="soft">Soft</option>
+                <option value="round">Round</option>
+              </select>
+            </label>
             <button type="submit" className="btn-primary" disabled={savingSettings}>
-              {savingSettings ? 'Saving...' : 'Save header design'}
+              {savingSettings ? 'Saving...' : 'Save look'}
             </button>
           </form>
 

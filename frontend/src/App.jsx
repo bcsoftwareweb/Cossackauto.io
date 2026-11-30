@@ -15,6 +15,7 @@ import CustomerInvoices from './pages/CustomerInvoices'
 import AdminAccount from './pages/AdminAccount'
 import CustomerUpdates from './pages/CustomerUpdates'
 import CustomPage from './pages/CustomPage'
+import SiteTheme from './components/SiteTheme'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -31,6 +32,7 @@ export default function App() {
   return (
     <HashRouter>
       <ScrollToTop />
+      <SiteTheme />
       <div className="min-h-screen flex flex-col">
         <Navbar />
         <main className="flex-1">

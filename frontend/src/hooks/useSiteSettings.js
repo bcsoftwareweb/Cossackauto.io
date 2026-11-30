@@ -10,15 +10,12 @@ export default function useSiteSettings() {
 
     async function loadSettings() {
       try {
-        const fullSettings = 'site_name, logo_path, header_background_color, header_text_color, header_accent_color, phone, sms, email, address, hours, tagline, book_label'
-        let result = await supabase.from('site_settings').select(fullSettings).eq('id', 1).maybeSingle()
-        if (result.error) {
-          result = await supabase
-            .from('site_settings')
-            .select('site_name, logo_path, header_background_color, header_text_color, header_accent_color')
-            .eq('id', 1)
-            .maybeSingle()
-        }
+        const core = 'site_name, logo_path, header_background_color, header_text_color, header_accent_color'
+        const business = `${core}, phone, sms, email, address, hours, tagline, book_label`
+        const design = `${business}, page_background_color, surface_color, text_color, footer_background_color, footer_text_color, button_text_color, font_choice, corner_style`
+        let result = await supabase.from('site_settings').select(design).eq('id', 1).maybeSingle()
+        if (result.error) result = await supabase.from('site_settings').select(business).eq('id', 1).maybeSingle()
+        if (result.error) result = await supabase.from('site_settings').select(core).eq('id', 1).maybeSingle()
         if (result.error) throw result.error
         if (active && result.data) setSettings({ ...DEFAULT_SITE_SETTINGS, ...result.data })
       } catch (error) {

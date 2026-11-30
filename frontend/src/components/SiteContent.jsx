@@ -22,15 +22,25 @@ export function useSiteSections(pageSlug) {
       setLoading(true)
       setError('')
       try {
-        const { data, error: loadError } = await supabase
+        const columns = 'id, page_slug, section_key, section_type, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published'
+        let result = await supabase
           .from('site_sections')
-          .select('id, page_slug, section_key, section_type, eyebrow, title, body, image_path, button_label, button_url, sort_order, is_published')
+          .select(`${columns}, price`)
           .eq('page_slug', pageSlug)
           .eq('is_published', true)
           .order('sort_order', { ascending: true })
 
-        if (loadError) throw loadError
-        if (active) setSections(data ?? [])
+        if (result.error && /price|column|schema cache/i.test(result.error.message || '')) {
+          result = await supabase
+            .from('site_sections')
+            .select(columns)
+            .eq('page_slug', pageSlug)
+            .eq('is_published', true)
+            .order('sort_order', { ascending: true })
+        }
+
+        if (result.error) throw result.error
+        if (active) setSections(result.data ?? [])
       } catch (loadError) {
         console.error(`Loading ${pageSlug} page content failed:`, loadError)
         if (active) {

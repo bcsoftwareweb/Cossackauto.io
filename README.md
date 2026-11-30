@@ -1,18 +1,21 @@
 # Cossack Auto Solutions
 
-React + Vite frontend for the Cossack Auto Solutions website. Reservation requests, optional reservation photos, and customer reviews use Supabase directly from the frontend.
+React and Vite website for Cossack Auto Solutions. The browser talks to Supabase with the anon key. Row-level security decides who can read and write each table. GitHub Pages publishes the `main` branch.
 
-## Supabase setup
+The live site does not use `backend/`. That folder is an old Express server. `ghpages-clean/` is an old export and is not what Pages deploys.
 
-1. In the Supabase Dashboard, open **SQL Editor**, paste the contents of `schema.sql`, and run it. This creates the tables, row-level security policies, private reservation-photo bucket, public site-media bucket, CMS content sections, and customer updates.
-2. Copy `frontend/.env.example` to `frontend/.env.local` and set the project URL and publishable key:
+## Setup
+
+1. In the Supabase Dashboard, open **SQL Editor**, paste `schema.sql`, and run it. The script is safe to run again. It creates profiles, the website tables, reservations, reviews, the customer garage, invoices, storage buckets, and the row-level security policies.
+2. Copy `frontend/.env.example` to `frontend/.env.local`:
 
    ```env
    VITE_SUPABASE_URL=https://your-project-id.supabase.co
    VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   VITE_FORMSPREE_FORM_ID=your-formspree-form-id
    ```
 
-3. Install dependencies and start the frontend:
+3. Start the site:
 
    ```powershell
    cd frontend
@@ -20,11 +23,15 @@ React + Vite frontend for the Cossack Auto Solutions website. Reservation reques
    npm run dev
    ```
 
-The Supabase anon key is intended for browser use only when row-level security is enabled and policies are configured. Never put a Supabase `service_role` or secret key in frontend code or environment variables prefixed with `VITE_`. The schema uses row-level security: visitors can submit reservations and reviews, read only approved reviews, and read published site sections. Reservation records and photos are not publicly readable. Site-media files are public to display on the website, but only admins can upload, update, or delete them.
+Never put a Supabase `service_role` key in frontend code or in a `VITE_` variable. The anon key is public. The policies in `schema.sql` are what keep reservation records, photos, invoices, and customer garages private.
 
-The **Account** page linked from the navbar is the only sign-up form. An admin creates an account there like any other user, then the site owner verifies the person and manually promotes that profile in the Supabase SQL Editor. New profiles always receive the `customer` role, regardless of browser metadata, and signed-in users cannot change their own role. Admins use the separate, unlinked sign-in page at `/#/admin`; it opens the CMS only for profiles with the `admin` role.
+GitHub Pages reads `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_FORMSPREE_FORM_ID` from the repository's Actions variables. Formspree is only the shop's email copy of a new booking. The booking is still saved and shown in the admin dashboard when that variable is empty.
 
-After verifying the account, grant admin access by running this query with its email:
+## Accounts
+
+**Account** in the navbar is the only sign-up form. Every new profile is a `customer`. A signed-in person can change their name and password. They cannot change their own role.
+
+Promote a verified account to admin in the SQL Editor:
 
 ```sql
 update public.profiles
@@ -36,15 +43,39 @@ where id = (
 );
 ```
 
-The profile table only lets a signed-in user read their own profile and update their name. It does not allow users to change their role. Admin access changes must be made by a trusted project owner.
+After that, the navbar shows **Dashboard** for that person. Dashboard is the shop tools. Account for an admin is settings: name, email, password, and sign out. It does not open the customer garage.
 
-The admin dashboard edits page headings, the home hero, the About profile, service cards, and custom text/image sections. It can also publish customer updates, approve or unpublish customer reviews, and view registered customers' names, email addresses, and signup dates. Customer details are returned through an admin-checked database function and are not exposed to regular users.
+## Visitors, customers, and the shop
 
-The Header & Navigation panel lets an admin change the site name, upload a logo, customize header colors, and add, edit, remove, publish, or reorder navbar links. Links can point to a website page or a safe external URL. The Pages panel creates and publishes custom pages; Manage Content adds and arranges text/image sections on those pages. Deleting a custom page also removes its sections and page-linked navbar item. Published site sections/pages and navbar links are public; published customer updates are visible only to signed-in users at `/#/updates`. Database policies enforce these access rules.
+A visitor can read the public pages, request an appointment without an account, and submit a review. Reviews stay hidden until an admin approves them.
 
-For an existing Supabase project, run the updated `schema.sql` in the SQL Editor to add the site settings, navigation, and custom-page tables and policies before using these CMS features.
+A signed-in customer can book, and that vehicle is saved in **Garage**. They do not add cars by hand. When the shop writes an invoice for their email or for that booking, it appears under **Invoices** and on the matching car. They can print or save it.
 
-New reviews have `is_published = false` and stay hidden until approved in the admin dashboard. To approve a review manually instead, use the Supabase SQL Editor:
+The shop writes every invoice. On **Invoices**, he picks a customer or an appointment and the form fills from that booking. He enters the total and payment details. **Email** on the receipt opens his own mail with the receipt already written. Nothing is sent until he sends that message. Guests still get the receipt that way. There is no automatic email service.
+
+## Admin dashboard
+
+Dashboard sections:
+
+- **Website** edits each page as blocks: headline, text, photo, and button. Shop details on that screen are the header button, phone, text number, email, address, hours, and footer description. Services can be added, reordered, or removed, and each one can show its own price.
+- **Look & menu** sets the color scheme, type, and corners for the whole site, plus the logo, site name, and menu links. A link can point at a site page or an `http`/`https` URL.
+- **Pages** adds or removes custom pages. Their words are edited under Website. Deleting a custom page also removes its sections and its menu link.
+- **Customer updates** are notes for signed-in customers.
+- **Review approvals** publishes or hides a submitted review.
+- **Reservations** lists every booking, including guests. A receipt can be started from a request.
+- **Invoices** is the receipt form and the saved receipts.
+- **Customers** lists account names, emails, and signup dates through an admin-only database function.
+- **Garages** shows vehicles saved from signed-in bookings.
+
+Published pages, sections, and menu links are public. Reservation rows and photos are not. Invoice rows are visible to an admin, to the account the invoice was saved on, and to a signed-in user whose email matches the invoice. Customer garage rows belong to that account. The admin can read them.
+
+The booking form fields, the review form, and the receipt layout are part of the app. The shop edits the words, photos, service prices, buttons, menu, and contact details from the dashboard.
+
+## Reservations and reviews
+
+Reservation photos are limited to 10 MB and common image types. They are stored in the private `reservation-photos` bucket.
+
+To approve a review by hand:
 
 ```sql
 update public.reviews
@@ -52,13 +83,11 @@ set is_published = true
 where id = 'review-uuid';
 ```
 
-Reservation photos are limited to 10 MB and supported image types. They are stored in the private `reservation-photos` bucket; the website does not make them publicly accessible.
-
-## Build and deploy
+## Build
 
 ```powershell
 cd frontend
 npm run build
 ```
 
-For GitHub Pages builds, the workflow reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the repository's Actions variables. The browser bundle necessarily contains this public key; database access must remain constrained by the policies in `schema.sql`.
+The built site is served under `/Cossackauto.io/` and uses hash routes, for example `/#/reservation` and `/#/admin`.
