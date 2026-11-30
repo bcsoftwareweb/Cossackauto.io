@@ -1190,14 +1190,27 @@ section.hero {
 }
 
 .cms-manager .btn-primary,
-.cms-manager .btn-secondary {
+.cms-manager .btn-secondary,
+.receipt-actions .btn-primary,
+.receipt-actions .btn-secondary,
+.receipt-actions a.btn-primary,
+.receipt-actions a.btn-secondary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
 	flex: none;
 	align-self: center;
 	width: auto;
+	height: 2.75rem;
+	min-width: 6.5rem;
+	margin: 0;
+	padding: 0 1.15rem;
+	border-radius: 8px;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1;
 	white-space: nowrap;
-	line-height: 1.2;
-	padding: 0.5rem 0.9rem;
-	font-size: 0.875rem;
 }
 
 .cms-manager-heading > .btn-primary,
@@ -1374,9 +1387,11 @@ section.hero {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	box-sizing: border-box;
 	flex: none;
-	height: 2rem;
-	padding: 0 0.7rem;
+	height: 2.75rem;
+	min-width: 4.5rem;
+	padding: 0 0.9rem;
 	border: 1px solid var(--color-border);
 	border-radius: 8px;
 	background: #fff;
@@ -1513,6 +1528,7 @@ section.hero {
 .cms-form-actions {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.75rem;
 }
 
@@ -1736,9 +1752,7 @@ section.hero {
 }
 
 .invoice-form-grid + .account-message,
-.invoice-form-grid + .btn-primary,
-.invoice-form-grid + .cms-form-actions,
-.garage-admin-form .btn-primary {
+.invoice-form-grid + .cms-form-actions {
 	margin-top: 1rem;
 }
 
