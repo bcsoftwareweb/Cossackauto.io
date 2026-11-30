@@ -133,7 +133,7 @@ export default function AdminAccount() {
   const isAdmin = profile?.role === 'admin'
 
   if (!loadingSession && user && isAdmin) {
-    return <AdminDashboard user={user} onSignOut={onSignOut} />
+    return <AdminDashboard user={user} />
   }
 
   return (

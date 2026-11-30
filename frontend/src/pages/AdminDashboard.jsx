@@ -683,7 +683,7 @@ function CustomerManager() {
   )
 }
 
-export default function AdminDashboard({ user, onSignOut, initialTab = 'content' }) {
+export default function AdminDashboard({ user, initialTab = 'content' }) {
   const [tab, setTab] = useState(initialTab)
 
   return (
@@ -694,7 +694,6 @@ export default function AdminDashboard({ user, onSignOut, initialTab = 'content'
           <h1>Manage your website</h1>
           <p>{user.email}</p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onSignOut}>Sign out</button>
       </header>
 
       <div className="cms-dashboard-layout">
