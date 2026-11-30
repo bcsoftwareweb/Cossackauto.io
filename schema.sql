@@ -691,3 +691,55 @@ drop trigger if exists set_vehicle_updates_updated_at on public.vehicle_updates;
 create trigger set_vehicle_updates_updated_at
   before update on public.vehicle_updates
   for each row execute function public.set_content_updated_at();
+
+alter table public.profiles
+  add column if not exists phone text not null default '';
+
+grant update (phone) on table public.profiles to authenticated;
+
+alter table public.reservations
+  add column if not exists owner_id uuid references public.profiles(id) on delete set null;
+
+alter table public.reservations
+  add column if not exists vehicle_id uuid references public.customer_vehicles(id) on delete set null;
+
+alter table public.reservations
+  add column if not exists service text;
+
+grant insert (name, email, phone, vehicle, date, notes, photo_path, owner_id, vehicle_id, service)
+  on public.reservations to anon, authenticated;
+grant select on table public.reservations to authenticated;
+
+drop policy if exists "Anyone can submit a reservation" on public.reservations;
+create policy "Anyone can submit a reservation"
+  on public.reservations for insert to anon, authenticated
+  with check (
+    public.is_admin()
+    or (
+      (owner_id is null or owner_id = auth.uid())
+      and (
+        vehicle_id is null
+        or exists (
+          select 1
+          from public.customer_vehicles
+          where id = reservations.vehicle_id
+            and owner_id = auth.uid()
+        )
+      )
+    )
+  );
+
+drop policy if exists "Customers can read their own reservations" on public.reservations;
+create policy "Customers can read their own reservations"
+  on public.reservations for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists "Signed-in users can upload reservation photos" on storage.objects;
+create policy "Signed-in users can upload reservation photos"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'reservation-photos');
+
+drop policy if exists "Admins can view reservation photos" on storage.objects;
+create policy "Admins can view reservation photos"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'reservation-photos' and public.is_admin());

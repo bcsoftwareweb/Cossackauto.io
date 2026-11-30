@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { SITE_PAGES } from '../components/SiteContent'
 import CmsImageField from '../components/CmsImageField'
 import GarageManager from './GarageManager'
+import ReservationManager from './ReservationManager'
 import SiteDesignManager from './SiteDesignManager'
 import SitePagesManager from './SitePagesManager'
 import { supabase } from '../utils/supabase'
@@ -712,6 +713,9 @@ export default function AdminDashboard({ user, onSignOut }) {
           <button type="button" aria-current={tab === 'reviews' ? 'page' : undefined} className={tab === 'reviews' ? 'is-active' : ''} onClick={() => setTab('reviews')}>
             Review Approvals
           </button>
+          <button type="button" aria-current={tab === 'reservations' ? 'page' : undefined} className={tab === 'reservations' ? 'is-active' : ''} onClick={() => setTab('reservations')}>
+            Reservations
+          </button>
           <button type="button" aria-current={tab === 'customers' ? 'page' : undefined} className={tab === 'customers' ? 'is-active' : ''} onClick={() => setTab('customers')}>
             Customers
           </button>
@@ -731,7 +735,9 @@ export default function AdminDashboard({ user, onSignOut }) {
                   ? <CustomerUpdateManager user={user} />
                   : tab === 'reviews'
                     ? <ReviewManager />
-                    : tab === 'garages'
+                    : tab === 'reservations'
+                      ? <ReservationManager />
+                      : tab === 'garages'
                       ? <GarageManager />
                       : <CustomerManager />}
         </div>

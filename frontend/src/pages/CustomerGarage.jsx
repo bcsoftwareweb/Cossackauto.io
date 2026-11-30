@@ -10,6 +10,7 @@ export default function CustomerGarage() {
   const { user } = useOutletContext()
   const [vehicles, setVehicles] = useState([])
   const [updates, setUpdates] = useState([])
+  const [appointments, setAppointments] = useState([])
   const [form, setForm] = useState(EMPTY_CAR)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -22,7 +23,7 @@ export default function CustomerGarage() {
     setLoading(true)
     setLoadError('')
     try {
-      const [vehiclesResult, updatesResult] = await Promise.all([
+      const [vehiclesResult, updatesResult, appointmentsResult] = await Promise.all([
         supabase
           .from('customer_vehicles')
           .select('id, year, make, model, nickname, created_at')
@@ -33,11 +34,18 @@ export default function CustomerGarage() {
           .select('id, vehicle_id, title, body, created_at')
           .eq('is_published', true)
           .order('created_at', { ascending: false }),
+        supabase
+          .from('reservations')
+          .select('id, vehicle_id, service, notes, created_at')
+          .eq('owner_id', user.id)
+          .order('created_at', { ascending: false }),
       ])
       if (vehiclesResult.error) throw vehiclesResult.error
       if (updatesResult.error) throw updatesResult.error
+      if (appointmentsResult.error) console.error('Loading appointments failed:', appointmentsResult.error)
       setVehicles(vehiclesResult.data ?? [])
       setUpdates(updatesResult.data ?? [])
+      setAppointments(appointmentsResult.error ? [] : (appointmentsResult.data ?? []))
     } catch (error) {
       console.error('Loading the garage failed:', error)
       setLoadError(garageSchemaMessage(error, 'Your garage could not be loaded.'))
@@ -61,6 +69,17 @@ export default function CustomerGarage() {
     })
     return grouped
   }, [updates, vehicles])
+
+  const appointmentsByVehicle = useMemo(() => {
+    const grouped = new Map()
+    appointments.forEach(appointment => {
+      if (!appointment.vehicle_id) return
+      const list = grouped.get(appointment.vehicle_id) ?? []
+      list.push(appointment)
+      grouped.set(appointment.vehicle_id, list)
+    })
+    return grouped
+  }, [appointments])
 
   const updateCount = useMemo(
     () => Array.from(updatesByVehicle.values()).reduce((total, list) => total + list.length, 0),
@@ -135,7 +154,7 @@ export default function CustomerGarage() {
       <div className="cms-manager-heading">
         <div>
           <h2>Garage</h2>
-          <p>Every vehicle on your account, with shop updates listed under that vehicle.</p>
+          <p>Cars from your appointments are listed here, with the shop&apos;s updates under each one. Your saved contact details stay on the account.</p>
         </div>
         {!loading && !loadError && (
           <span className="cms-review-pending-count">
@@ -195,6 +214,7 @@ export default function CustomerGarage() {
         <div className="garage-list">
           {vehicles.map(vehicle => {
             const vehicleUpdates = updatesByVehicle.get(vehicle.id) ?? []
+            const vehicleAppointments = appointmentsByVehicle.get(vehicle.id) ?? []
             const nickname = (vehicle.nickname ?? '').trim()
             return (
               <article className="garage-car" key={vehicle.id}>
@@ -203,9 +223,9 @@ export default function CustomerGarage() {
                     <h3>{formatVehicleTitle(vehicle)}</h3>
                     {nickname && <p>{formatVehicleDetails(vehicle)}</p>}
                     <p className="garage-car-count">
-                      {vehicleUpdates.length
-                        ? `${vehicleUpdates.length} ${vehicleUpdates.length === 1 ? 'update' : 'updates'}`
-                        : 'No updates yet'}
+                      {vehicleAppointments.length} {vehicleAppointments.length === 1 ? 'appointment' : 'appointments'}
+                      {' · '}
+                      {vehicleUpdates.length} {vehicleUpdates.length === 1 ? 'update' : 'updates'}
                     </p>
                   </div>
                   <button
@@ -217,6 +237,17 @@ export default function CustomerGarage() {
                     {removingId === vehicle.id ? 'Removing...' : 'Remove'}
                   </button>
                 </header>
+                {vehicleAppointments.length > 0 && (
+                  <div className="garage-updates">
+                    {vehicleAppointments.map(appointment => (
+                      <article className="garage-update" key={appointment.id}>
+                        <p className="customer-update-date">{new Date(appointment.created_at).toLocaleDateString()}</p>
+                        <h4>{appointment.service || 'Appointment request'}</h4>
+                        {appointment.notes && <p>{appointment.notes}</p>}
+                      </article>
+                    ))}
+                  </div>
+                )}
                 {vehicleUpdates.length ? (
                   <div className="garage-updates">
                     {vehicleUpdates.map(update => (
@@ -236,7 +267,7 @@ export default function CustomerGarage() {
         </div>
       ) : (
         <div className="cms-empty-state">
-          <p>Your garage is empty. Add a vehicle to see its shop updates here.</p>
+          <p>Your garage is empty. Book an appointment while signed in and the car will be listed here, or add one now.</p>
         </div>
       )}
     </div>

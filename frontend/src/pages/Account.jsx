@@ -180,6 +180,7 @@ export default function Account() {
       <header className="account-page-header">
         <p className="page-eyebrow">Account access</p>
         <h1>Sign in or sign up</h1>
+        <p className="account-benefit">An account keeps your vehicles, contact details, and shop updates so you do not re-enter them for every appointment. Booking as a guest still works.</p>
       </header>
 
       {loadingSession ? (

@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { supabase } from '../utils/supabase'
+import { sendReservationToFormspree } from '../utils/formspree'
+import { findOrCreateVehicle, formatVehicleTitle } from '../utils/garage'
 import { PageIntro, SiteContentSections, useSiteSections } from '../components/SiteContent'
 
 const MAX_PHOTO_SIZE = 10 * 1024 * 1024
@@ -15,6 +17,9 @@ const DEFAULT_INTRO = {
 export default function Reservation() {
   const { sections, error: contentError } = useSiteSections('reservation')
   const [form, setForm] = useState({ year: '', make: '', model: '', name: '', email: '', contact: '', servicesNeeded: '', description: '' })
+  const [user, setUser] = useState(null)
+  const [savedVehicles, setSavedVehicles] = useState([])
+  const [selectedVehicleId, setSelectedVehicleId] = useState('')
   const [fileName, setFileName] = useState('No file chosen')
   const [file, setFile] = useState(null)
   const [fileError, setFileError] = useState('')
@@ -142,6 +147,53 @@ export default function Reservation() {
     }
   }, [])
 
+  useEffect(() => {
+    let active = true
+
+    async function loadSavedDetails() {
+      const { data, error } = await supabase.auth.getSession()
+      if (!active) return
+      if (error) {
+        console.error('Loading the reservation session failed:', error)
+        return
+      }
+      const sessionUser = data.session?.user ?? null
+      setUser(sessionUser)
+      if (!sessionUser) return
+
+      const [profileResult, vehiclesResult] = await Promise.all([
+        supabase.from('profiles').select('full_name, phone').eq('id', sessionUser.id).maybeSingle(),
+        supabase.from('customer_vehicles').select('id, year, make, model, nickname').eq('owner_id', sessionUser.id).order('created_at', { ascending: false }),
+      ])
+      if (!active) return
+      if (profileResult.error) console.error('Loading saved contact details failed:', profileResult.error)
+      if (vehiclesResult.error) console.error('Loading saved vehicles failed:', vehiclesResult.error)
+      setSavedVehicles(vehiclesResult.data ?? [])
+      setForm(current => ({
+        ...current,
+        name: current.name || profileResult.data?.full_name || '',
+        email: current.email || sessionUser.email || '',
+        contact: current.contact || profileResult.data?.phone || '',
+      }))
+    }
+
+    loadSavedDetails()
+    return () => { active = false }
+  }, [])
+
+  function applySavedVehicle(vehicleId) {
+    setSelectedVehicleId(vehicleId)
+    const vehicle = savedVehicles.find(item => item.id === vehicleId)
+    if (!vehicle) return
+    setForm(current => ({
+      ...current,
+      year: String(vehicle.year),
+      make: vehicle.make,
+      model: vehicle.model,
+    }))
+    setErrors(current => ({ ...current, year: '', make: '', model: '' }))
+  }
+
   async function onSubmit(e) {
     e.preventDefault()
     if (fileError) return
@@ -159,33 +211,105 @@ export default function Reservation() {
     try {
       let photoPath = null
       if (file) {
-        const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-        photoPath = `${crypto.randomUUID()}/${safeFileName}`
-        const { error: uploadError } = await supabase.storage
-          .from('reservation-photos')
-          .upload(photoPath, file, { contentType: file.type, upsert: false })
-        if (uploadError) throw uploadError
+        try {
+          const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+          const uploadedPath = `${crypto.randomUUID()}/${safeFileName}`
+          const { error: uploadError } = await supabase.storage
+            .from('reservation-photos')
+            .upload(uploadedPath, file, { contentType: file.type, upsert: false })
+          if (uploadError) throw uploadError
+          photoPath = uploadedPath
+        } catch (uploadError) {
+          console.error('Saving the reservation photo failed:', uploadError)
+        }
       }
 
-      const { error: reservationError } = await supabase
-        .from('reservations')
-        .insert({
-          name: form.name,
-          email: form.email,
-          phone: form.contact,
-          vehicle: `${form.year} ${form.make} ${form.model}`.trim(),
+      const name = form.name.trim()
+      const email = form.email.trim()
+      const phone = form.contact.trim()
+      const make = form.make.trim()
+      const model = form.model.trim()
+      const service = form.servicesNeeded.trim()
+      const description = form.description.trim()
+      const vehicleLabel = `${form.year} ${make} ${model}`.trim()
+      let vehicleId = null
+
+      if (user) {
+        try {
+          vehicleId = await findOrCreateVehicle(user.id, { year: form.year, make, model })
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .update({ full_name: name, phone })
+            .eq('id', user.id)
+          if (profileError) console.error('Saving contact details failed:', profileError)
+        } catch (saveError) {
+          console.error('Saving the vehicle to the garage failed:', saveError)
+        }
+      }
+
+      const reservation = {
+        name,
+        email,
+        phone,
+        vehicle: vehicleLabel,
+        date: null,
+        notes: description,
+        service,
+        photo_path: photoPath,
+        owner_id: user?.id ?? null,
+        vehicle_id: vehicleId,
+      }
+      let { error: reservationError } = await supabase.from('reservations').insert(reservation)
+      if (reservationError && /owner_id|vehicle_id|service|schema cache|column/i.test(reservationError.message || '')) {
+        const legacy = await supabase.from('reservations').insert({
+          name,
+          email,
+          phone,
+          vehicle: vehicleLabel,
           date: null,
-          notes: `${form.servicesNeeded}\n\n${form.description}`,
+          notes: `${service}\n\n${description}`,
           photo_path: photoPath,
         })
+        reservationError = legacy.error
+      }
       if (reservationError) throw reservationError
 
-      setStatus('sent')
-      setForm({ year: '', make: '', model: '', name: '', email: '', contact: '', servicesNeeded: '', description: '' })
+      const emailResult = await sendReservationToFormspree({
+        name,
+        email,
+        phone,
+        vehicle: vehicleLabel,
+        service,
+        description,
+        account: user ? 'Account' : 'Guest',
+        _replyto: email,
+        _subject: `Appointment request from ${name}`,
+      }, file)
+
+      setStatus(emailResult === 'failed' ? 'saved' : 'sent')
+      setForm({
+        year: '',
+        make: '',
+        model: '',
+        name: user ? name : '',
+        email: user ? email : '',
+        contact: user ? phone : '',
+        servicesNeeded: '',
+        description: '',
+      })
+      setSelectedVehicleId('')
       setFileName('No file chosen')
       setFile(null)
       setFileError('')
       setErrors({})
+      if (user) {
+        const { data: vehicles } = await supabase
+          .from('customer_vehicles')
+          .select('id, year, make, model, nickname')
+          .eq('owner_id', user.id)
+          .order('created_at', { ascending: false })
+        setSavedVehicles(vehicles ?? [])
+      }
     } catch (err) {
       console.error('Reservation submission failed:', err)
       setSubmissionError('We could not submit your request. Please try again or call us directly.')
@@ -289,9 +413,32 @@ export default function Reservation() {
 
       <div className="mx-auto max-w-3xl px-4">
         <form id="reservation" onSubmit={onSubmit} className="reservation-form">
+          <p className="reservation-account-note">
+            {user ? (
+              <>You are signed in. This vehicle and your contact details stay saved, so the next appointment does not start from a blank form. Shop updates for the car appear in your garage.</>
+            ) : (
+              <>No account is required. Submit this form and the shop still receives it by email and in the admin dashboard. <Link to="/account">Create an account</Link> if you want the car, your contact details, and the shop&apos;s updates saved for next time.</>
+            )}
+          </p>
           <div>
             <h3 className="section-title">Vehicle information</h3>
           </div>
+          {user && savedVehicles.length > 0 && (
+            <div className="mt-4">
+              <label className="reservation-label" htmlFor="saved-vehicle">Saved vehicle</label>
+              <select
+                id="saved-vehicle"
+                className="reservation-input mt-2"
+                value={selectedVehicleId}
+                onChange={event => applySavedVehicle(event.target.value)}
+              >
+                <option value="">Use a saved vehicle, or enter a new one</option>
+                {savedVehicles.map(vehicle => (
+                  <option value={vehicle.id} key={vehicle.id}>{formatVehicleTitle(vehicle)} — {vehicle.year} {vehicle.make} {vehicle.model}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
@@ -362,7 +509,18 @@ export default function Reservation() {
         <button type="submit" className="submit-reservation" disabled={status==='sending'}>
           {status === 'sending' ? 'Submitting...' : 'Submit reservation'}
         </button>
-        {status === 'sent' && <p role="status">Your request was submitted successfully. We will be in touch to confirm your appointment.</p>}
+        {status === 'sent' && (
+          <p role="status">
+            {user
+              ? 'Your request was sent to the shop, and this vehicle is saved in your garage.'
+              : 'Your request was sent. You can keep going without an account.'}
+          </p>
+        )}
+        {status === 'saved' && (
+          <p role="status">
+            The shop has your request in the admin dashboard. Email delivery did not go through, so call us if you do not hear back.
+          </p>
+        )}
         {status === 'error' && <p role="alert" className="text-red-700">{submissionError}</p>}
       </div>
       </form>
