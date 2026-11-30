@@ -405,7 +405,7 @@ export default function AdminDashboard({ user, initialTab = 'content' }) {
             Website
           </button>
           <button type="button" aria-current={tab === 'design' ? 'page' : undefined} className={tab === 'design' ? 'is-active' : ''} onClick={() => setTab('design')}>
-            Look &amp; menu
+            Look
           </button>
           <button type="button" aria-current={tab === 'pages' ? 'page' : undefined} className={tab === 'pages' ? 'is-active' : ''} onClick={() => setTab('pages')}>
             Pages

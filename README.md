@@ -58,8 +58,8 @@ The shop writes every invoice. On **Invoices**, he picks a customer or an appoin
 Dashboard sections:
 
 - **Website** edits each page as blocks: headline, text, photo, and button. Shop details on that screen are the header button, phone, text number, email, address, hours, and footer description. Services can be added, reordered, or removed, and each one can show its own price.
-- **Look & menu** sets the color scheme, type, and corners for the whole site, plus the logo, site name, and menu links. A link can point at a site page or an `http`/`https` URL.
-- **Pages** adds or removes custom pages. Their words are edited under Website. Deleting a custom page also removes its sections and its menu link.
+- **Look** sets the color scheme, type, and corners for the whole site, plus the logo and site name.
+- **Pages** is the menu. Each page can be shown, hidden, and reordered there. The page name is the menu link. Custom pages can be added or removed. Their words are edited under Website. Deleting a custom page also removes its sections and its menu link.
 - **Customer updates** are notes for signed-in customers.
 - **Review approvals** publishes or hides a submitted review.
 - **Reservations** lists every booking, including guests. A receipt can be started from a request.

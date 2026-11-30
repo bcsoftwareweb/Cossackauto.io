@@ -1342,16 +1342,29 @@ section.hero {
 	font-weight: 400;
 }
 
+.cms-item-action,
 .cms-item-delete {
 	flex: none;
 	padding: 0.35rem 0.55rem;
 	border: 1px solid var(--color-border);
 	border-radius: calc(var(--radius) - 3px);
 	background: #fff;
-	color: #7a0d15;
 	font: inherit;
 	font-size: 0.75rem;
 	cursor: pointer;
+}
+
+.cms-item-action {
+	color: var(--color-charcoal);
+}
+
+.cms-item-action:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.cms-item-delete {
+	color: #7a0d15;
 }
 
 .cms-editor-card {
