@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import CONTACT from '../config/contact'
+import useSiteSettings from '../hooks/useSiteSettings'
 import AppointmentReceipt from './AppointmentReceipt'
 import { supabase } from '../utils/supabase'
 import {
@@ -6,6 +8,7 @@ import {
   invoiceDocument,
   invoiceSchemaMessage,
   matchingAccount,
+  receiptMailto,
 } from '../utils/invoice'
 
 function localDateTimeValue(date = new Date()) {
@@ -62,7 +65,22 @@ function parseTotal(value) {
   return Number(trimmed)
 }
 
+function shopFromSettings(siteSettings) {
+  return {
+    name: siteSettings.site_name || 'Cossack Auto Solutions',
+    phone: siteSettings.phone ?? CONTACT.phone,
+    email: siteSettings.email ?? CONTACT.email,
+  }
+}
+
+function openCustomerMail(invoice, shop) {
+  const link = document.createElement('a')
+  link.href = receiptMailto(invoice, shop)
+  link.click()
+}
+
 export default function InvoiceComposer({ reservation, customers = [], reservations = [], template = false, onCreated }) {
+  const siteSettings = useSiteSettings()
   const [open, setOpen] = useState(template)
   const [selectedCustomerId, setSelectedCustomerId] = useState('')
   const [selectedReservationId, setSelectedReservationId] = useState(reservation?.id || '')
@@ -71,6 +89,7 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [preview, setPreview] = useState(null)
+  const [mailHref, setMailHref] = useState('')
 
   function updateField(field, value) {
     setDraft(current => ({ ...current, [field]: value }))
@@ -126,6 +145,7 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
     event.preventDefault()
     setError('')
     setNotice('')
+    setMailHref('')
 
     const total = parseTotal(draft.total_amount)
     const email = draft.customer_email.trim()
@@ -150,7 +170,8 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
       return
     }
 
-    setSaving(true)
+    const send = event.nativeEvent.submitter?.value === 'send'
+    setSaving(send ? 'send' : 'save')
     try {
       const account = accountMatch()
       const payload = {
@@ -175,11 +196,21 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
       const inserted = await supabase.from('invoices').insert(payload).select(INVOICE_COLUMNS).single()
       if (inserted.error) throw inserted.error
 
-      const document = invoiceDocument(inserted.data)
-      setPreview(document)
-      setNotice(account
-        ? `Invoice ${document.invoiceNumber} is saved on ${account.name || 'the customer'}'s account. Email it from the receipt below.`
-        : `Invoice ${document.invoiceNumber} is ready. This person has no account, so email the receipt below.`)
+      const saved = invoiceDocument(inserted.data)
+      setPreview(saved)
+      if (send) {
+        const href = receiptMailto(saved, shopFromSettings(siteSettings))
+        setMailHref(href)
+        openCustomerMail(saved, shopFromSettings(siteSettings))
+      }
+      const who = account?.name || name
+      setNotice(send
+        ? (account
+          ? `Invoice ${saved.invoiceNumber} is on ${who}'s account. Your mail is open to ${email}.`
+          : `Invoice ${saved.invoiceNumber} is saved. Your mail is open to ${email}.`)
+        : (account
+          ? `Invoice ${saved.invoiceNumber} is saved on ${who}'s account.`
+          : `Invoice ${saved.invoiceNumber} is saved.`))
       onCreated?.()
     } catch (submitError) {
       console.error('Creating the invoice failed:', submitError)
@@ -196,8 +227,8 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
           <h3>{template ? 'Invoice' : 'Invoice for this appointment'}</h3>
           <p className="garage-car-count">
             {account
-              ? `This receipt will be saved on ${account.name || 'the customer'}'s account. Email sends it from your own mail.`
-              : 'No account is selected. Email on the receipt opens your mail with the receipt ready to send.'}
+              ? `Send puts this receipt on ${account.name || 'the customer'}'s account and opens your mail to ${account.email || 'their email'}.`
+              : 'Send saves this receipt and opens your mail to the email on the form.'}
           </p>
           {template && (
             <div className="invoice-form-grid">
@@ -284,10 +315,20 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
             </label>
           </div>
           {error && <p className="account-message account-message--error" role="alert">{error}</p>}
-          {notice && <p className="account-message" role="status">{notice}</p>}
-          <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Saving...' : 'Save invoice'}
-          </button>
+          {notice && (
+            <p className="account-message" role="status">
+              {notice}
+              {mailHref && <> <a href={mailHref}>Open the email</a></>}
+            </p>
+          )}
+          <div className="cms-form-actions">
+            <button type="submit" className="btn-primary" value="send" disabled={Boolean(saving)}>
+              {saving === 'send' ? 'Sending...' : 'Send'}
+            </button>
+            <button type="submit" className="btn-secondary" value="save" disabled={Boolean(saving)}>
+              {saving === 'save' ? 'Saving...' : 'Save'}
+            </button>
+          </div>
         </form>
   )
 

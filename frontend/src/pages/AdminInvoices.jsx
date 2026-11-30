@@ -54,7 +54,7 @@ export default function AdminInvoices() {
       <div className="cms-manager-heading">
         <div>
           <h2>Invoices</h2>
-          <p>Choose a customer, or start from an appointment request. The invoice is ready to fill in. Email on the receipt opens your own mail.</p>
+          <p>Choose a customer, or start from an appointment request. Send saves the receipt on that account and opens your mail to their email.</p>
         </div>
         <span className="cms-review-pending-count">
           {loading ? 'Loading...' : `${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'}`}

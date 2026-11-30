@@ -103,7 +103,7 @@ export default function AppointmentReceipt({ invoice }) {
       <div className="receipt-actions">
         <button type="button" className="btn-primary" onClick={printReceipt}>Print</button>
         <button type="button" className="btn-secondary" onClick={saveReceipt}>Save</button>
-        {emailHref && <a className="btn-secondary" href={emailHref}>Email</a>}
+        {emailHref && <a className="btn-primary" href={emailHref}>Send</a>}
       </div>
       {saveError && <p className="account-message account-message--error" role="alert">{saveError}</p>}
     </article>

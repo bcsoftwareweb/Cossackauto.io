@@ -51,7 +51,7 @@ A visitor can read the public pages, request an appointment without an account, 
 
 A signed-in customer can book, and that vehicle is saved in **Garage**. They do not add cars by hand. When the shop writes an invoice for their email or for that booking, it appears under **Invoices** and on the matching car. They can print or save it.
 
-The shop writes every invoice. On **Invoices**, he picks a customer or an appointment and the form fills from that booking. He enters the total and payment details. **Email** on the receipt opens his own mail with the receipt already written. Nothing is sent until he sends that message. Guests still get the receipt that way. There is no automatic email service.
+The shop writes every invoice. On **Invoices**, he picks a customer or an appointment and the form fills from that booking. He enters the total and payment details. **Send** saves the receipt on that customer's account and opens his own mail addressed to their email, with the receipt already written. Nothing is sent until he sends that message. Guests still get the receipt that way. **Save** keeps the receipt without opening mail. There is no automatic email service.
 
 ## Admin dashboard
 

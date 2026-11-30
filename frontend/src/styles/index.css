@@ -1737,6 +1737,7 @@ section.hero {
 
 .invoice-form-grid + .account-message,
 .invoice-form-grid + .btn-primary,
+.invoice-form-grid + .cms-form-actions,
 .garage-admin-form .btn-primary {
 	margin-top: 1rem;
 }
