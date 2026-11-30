@@ -416,13 +416,11 @@ export default function Reservation() {
 
       <div className="mx-auto max-w-3xl px-4">
         <form id="reservation" onSubmit={onSubmit} className="reservation-form">
-          <p className="reservation-account-note">
-            {user ? (
-              <>You are signed in. This vehicle and your contact details stay saved, so the next appointment does not start from a blank form. Shop updates for the car appear in your garage.</>
-            ) : (
-              <>No account is required. Submit this form and the shop still receives it by email and in the admin dashboard. <Link to="/account">Create an account</Link> if you want the car, your contact details, and the shop&apos;s updates saved for next time.</>
-            )}
-          </p>
+          {!user && (
+            <p className="reservation-account-note">
+              No account is required. Submit this form and the shop still receives it by email and in the admin dashboard. <Link to="/account">Create an account</Link> if you want the car, your contact details, and the shop&apos;s updates saved for next time.
+            </p>
+          )}
           <div>
             <h3 className="section-title">Vehicle information</h3>
           </div>
