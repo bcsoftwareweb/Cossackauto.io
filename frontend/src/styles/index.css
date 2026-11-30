@@ -958,10 +958,9 @@ section.hero {
 	margin-bottom: 1.25rem;
 }
 
-.account-settings-note {
-	margin: 0;
-	color: var(--color-muted);
-	font-size: 0.9375rem;
+.account-settings-signout {
+	width: 100%;
+	margin-top: 1rem;
 }
 
 .account-settings-form {

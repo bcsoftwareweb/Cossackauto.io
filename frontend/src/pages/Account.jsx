@@ -225,7 +225,7 @@ export default function Account() {
       <section className="account-section">
         <header className="account-page-header">
           <p className="page-eyebrow">Account</p>
-          <h1>{settingsView === 'profile' ? 'Profile' : settingsView === 'password' ? 'Password' : settingsView === 'signout' ? 'Sign out' : 'Settings'}</h1>
+          <h1>{settingsView === 'profile' ? 'Profile' : settingsView === 'password' ? 'Password' : 'Settings'}</h1>
           <p>{user.email}</p>
         </header>
         {settingsMessage && <p className="account-message" role="status">{settingsMessage}</p>}
@@ -243,13 +243,6 @@ export default function Account() {
               <span>
                 <strong>Password</strong>
                 <small>Change how you sign in</small>
-              </span>
-              <span className="account-settings-chevron" aria-hidden="true">›</span>
-            </button>
-            <button type="button" onClick={() => openSettings('signout')}>
-              <span>
-                <strong>Sign out</strong>
-                <small>Leave this account on this device</small>
               </span>
               <span className="account-settings-chevron" aria-hidden="true">›</span>
             </button>
@@ -285,15 +278,12 @@ export default function Account() {
                 <button type="submit" className="btn-secondary" disabled={submitting}>Update password</button>
               </form>
             )}
-            {settingsView === 'signout' && (
-              <div className="account-settings-form">
-                <p className="account-settings-note">Sign out of {user.email}. You can sign back in from Account.</p>
-                <button type="button" className="btn-primary" onClick={onSignOut} disabled={submitting}>
-                  {submitting ? 'Signing out...' : 'Sign out'}
-                </button>
-              </div>
-            )}
           </article>
+        )}
+        {settingsView === 'menu' && (
+          <button type="button" className="btn-secondary account-settings-signout" onClick={onSignOut} disabled={submitting}>
+            {submitting ? 'Signing out...' : 'Sign out'}
+          </button>
         )}
       </section>
     )
