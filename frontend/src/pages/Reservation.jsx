@@ -259,7 +259,10 @@ export default function Reservation() {
         owner_id: user?.id ?? null,
         vehicle_id: vehicleId,
       }
-      let { error: reservationError } = await supabase.from('reservations').insert(reservation)
+      const inserted = user
+        ? await supabase.from('reservations').insert(reservation).select('id, created_at').single()
+        : await supabase.from('reservations').insert(reservation)
+      let reservationError = inserted.error
       if (reservationError && /owner_id|vehicle_id|service|schema cache|column/i.test(reservationError.message || '')) {
         const legacy = await supabase.from('reservations').insert({
           name,
@@ -512,8 +515,8 @@ export default function Reservation() {
         {status === 'sent' && (
           <p role="status">
             {user
-              ? 'Your request was sent to the shop, and this vehicle is saved in your garage.'
-              : 'Your request was sent. You can keep going without an account.'}
+              ? 'Your request was sent to the shop, and this vehicle is saved in your garage. The receipt will be on this account when the shop writes it.'
+              : 'Your request was sent. You can keep going without an account. The shop will send your receipt to the email on this form.'}
           </p>
         )}
         {status === 'saved' && (

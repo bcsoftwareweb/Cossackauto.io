@@ -17,7 +17,7 @@ export default function CustomerDashboard({
       <header className="cms-admin-header">
         <div>
           <p className="page-eyebrow">Your dashboard</p>
-          <h1>{displayName ? `${displayName}'s garage` : 'Your garage'}</h1>
+          <h1>{displayName || 'Your account'}</h1>
           <p>{user.email}</p>
         </div>
         <button type="button" className="btn-secondary" onClick={onSignOut} disabled={submitting}>
@@ -33,6 +33,9 @@ export default function CustomerDashboard({
         <nav className="cms-sidebar" aria-label="Account">
           <NavLink to="/account/garage" className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
             Garage
+          </NavLink>
+          <NavLink to="/account/invoices" className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
+            Invoices
           </NavLink>
         </nav>
         <div className="cms-dashboard-main">

@@ -11,6 +11,7 @@ import Services from './pages/Services'
 import Reviews from './pages/Reviews'
 import Account from './pages/Account'
 import CustomerGarage from './pages/CustomerGarage'
+import CustomerInvoices from './pages/CustomerInvoices'
 import AdminAccount from './pages/AdminAccount'
 import CustomerUpdates from './pages/CustomerUpdates'
 import CustomPage from './pages/CustomPage'
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="/account" element={<Account />}>
               <Route index element={<Navigate to="garage" replace />} />
               <Route path="garage" element={<CustomerGarage />} />
+              <Route path="invoices" element={<CustomerInvoices />} />
             </Route>
             <Route path="/admin" element={<AdminAccount />} />
             <Route path="/updates" element={<CustomerUpdates />} />

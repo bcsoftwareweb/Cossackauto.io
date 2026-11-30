@@ -1,0 +1,216 @@
+import React, { useState } from 'react'
+import AppointmentReceipt from './AppointmentReceipt'
+import { supabase } from '../utils/supabase'
+import {
+  INVOICE_COLUMNS,
+  invoiceDocument,
+  invoiceSchemaMessage,
+  matchingAccount,
+} from '../utils/invoice'
+
+function localDateTimeValue(date = new Date()) {
+  const pad = value => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function draftFromReservation(reservation) {
+  const vehicle = reservation.vehicle || ''
+  const service = reservation.service || ''
+  return {
+    customer_name: reservation.name || '',
+    customer_email: reservation.email || '',
+    customer_phone: reservation.phone || '',
+    customer_address: '',
+    vehicle,
+    service,
+    notes: reservation.notes || '',
+    description: service ? `${service} for ${vehicle || 'vehicle'}` : `Service for ${vehicle || 'vehicle'}`,
+    total_amount: '',
+    paid_at: localDateTimeValue(),
+    transaction_id: '',
+    payment_method: '',
+    transaction_type: 'Invoice',
+    auth_code: '',
+  }
+}
+
+function parseTotal(value) {
+  const trimmed = String(value ?? '').trim()
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null
+  return Number(trimmed)
+}
+
+export default function InvoiceComposer({ reservation, customers, onCreated }) {
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(() => draftFromReservation(reservation))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [preview, setPreview] = useState(null)
+
+  function updateField(field, value) {
+    setDraft(current => ({ ...current, [field]: value }))
+  }
+
+  function accountMatch() {
+    const typedEmail = draft.customer_email.trim().toLowerCase()
+    const reservationEmail = (reservation.email || '').trim().toLowerCase()
+    return matchingAccount(customers, {
+      name: draft.customer_name,
+      email: draft.customer_email,
+      owner_id: typedEmail && typedEmail === reservationEmail ? reservation.owner_id : null,
+    })
+  }
+
+  async function onSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+
+    const total = parseTotal(draft.total_amount)
+    const email = draft.customer_email.trim()
+    const name = draft.customer_name.trim()
+    const vehicle = draft.vehicle.trim()
+    const description = draft.description.trim()
+    if (!name || !email || !vehicle || !description) {
+      setError('Name, email, vehicle, and description are required.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter the customer email from the reservation.')
+      return
+    }
+    if (total == null) {
+      setError('Enter a total in dollars, such as 80 or 80.00.')
+      return
+    }
+    const paidAt = draft.paid_at ? new Date(draft.paid_at) : null
+    if (draft.paid_at && Number.isNaN(paidAt?.getTime())) {
+      setError('Enter a valid payment date.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const account = accountMatch()
+      const payload = {
+        owner_id: account?.id ?? null,
+        reservation_id: reservation.id,
+        customer_name: name,
+        customer_email: email,
+        customer_phone: draft.customer_phone.trim(),
+        customer_address: draft.customer_address.trim(),
+        vehicle,
+        service: draft.service.trim(),
+        notes: draft.notes.trim(),
+        description,
+        total_amount: total,
+        currency: 'USD',
+        paid_at: paidAt ? paidAt.toISOString() : null,
+        transaction_id: draft.transaction_id.trim(),
+        payment_method: draft.payment_method.trim(),
+        transaction_type: draft.transaction_type.trim(),
+        auth_code: draft.auth_code.trim(),
+      }
+      const inserted = await supabase.from('invoices').insert(payload).select(INVOICE_COLUMNS).single()
+      if (inserted.error) throw inserted.error
+
+      const document = invoiceDocument(inserted.data)
+      setPreview(document)
+      setNotice(account
+        ? `Invoice ${document.invoiceNumber} is saved on ${account.name || 'the customer'}'s account. Email it from the receipt below.`
+        : `Invoice ${document.invoiceNumber} is ready. This person has no account, so email the receipt below.`)
+      onCreated?.()
+    } catch (submitError) {
+      console.error('Creating the invoice failed:', submitError)
+      setError(invoiceSchemaMessage(submitError, 'The invoice could not be created.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const account = accountMatch()
+  const fieldId = suffix => `invoice-${suffix}-${reservation.id}`
+
+  return (
+    <div className="garage-admin-form">
+      <button type="button" className="btn-secondary" onClick={() => setOpen(current => !current)}>
+        {open ? 'Hide invoice' : 'Create invoice'}
+      </button>
+      {open && (
+        <form onSubmit={onSubmit}>
+          <h3>Invoice for this appointment</h3>
+          <p className="garage-car-count">
+            {account
+              ? `This email matches ${account.name || 'an account'}, so the receipt is saved there. Email sends it from your own mail.`
+              : 'No account uses this email. Email on the receipt opens your mail with the receipt ready to send.'}
+          </p>
+          <div className="invoice-form-grid">
+            <label className="cms-field is-wide" htmlFor={fieldId('description')}>
+              <span>Description</span>
+              <input id={fieldId('description')} value={draft.description} onChange={event => updateField('description', event.target.value)} maxLength={500} required />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('name')}>
+              <span>Customer name</span>
+              <input id={fieldId('name')} value={draft.customer_name} onChange={event => updateField('customer_name', event.target.value)} maxLength={160} required />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('email')}>
+              <span>Email</span>
+              <input id={fieldId('email')} type="email" value={draft.customer_email} onChange={event => updateField('customer_email', event.target.value)} maxLength={320} required />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('phone')}>
+              <span>Phone</span>
+              <input id={fieldId('phone')} value={draft.customer_phone} onChange={event => updateField('customer_phone', event.target.value)} maxLength={40} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('total')}>
+              <span>Total (USD)</span>
+              <input id={fieldId('total')} inputMode="decimal" value={draft.total_amount} onChange={event => updateField('total_amount', event.target.value)} placeholder="80.00" required />
+            </label>
+            <label className="cms-field is-wide" htmlFor={fieldId('address')}>
+              <span>Address</span>
+              <textarea id={fieldId('address')} value={draft.customer_address} onChange={event => updateField('customer_address', event.target.value)} maxLength={500} rows={3} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('vehicle')}>
+              <span>Vehicle</span>
+              <input id={fieldId('vehicle')} value={draft.vehicle} onChange={event => updateField('vehicle', event.target.value)} maxLength={160} required />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('service')}>
+              <span>Service</span>
+              <input id={fieldId('service')} value={draft.service} onChange={event => updateField('service', event.target.value)} maxLength={200} />
+            </label>
+            <label className="cms-field is-wide" htmlFor={fieldId('notes')}>
+              <span>Vehicle details</span>
+              <textarea id={fieldId('notes')} value={draft.notes} onChange={event => updateField('notes', event.target.value)} maxLength={2000} rows={3} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('paid')}>
+              <span>Payment date</span>
+              <input id={fieldId('paid')} type="datetime-local" value={draft.paid_at} onChange={event => updateField('paid_at', event.target.value)} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('method')}>
+              <span>Payment method</span>
+              <input id={fieldId('method')} value={draft.payment_method} onChange={event => updateField('payment_method', event.target.value)} maxLength={80} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('txn')}>
+              <span>Transaction ID</span>
+              <input id={fieldId('txn')} value={draft.transaction_id} onChange={event => updateField('transaction_id', event.target.value)} maxLength={80} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('type')}>
+              <span>Transaction type</span>
+              <input id={fieldId('type')} value={draft.transaction_type} onChange={event => updateField('transaction_type', event.target.value)} maxLength={80} />
+            </label>
+            <label className="cms-field" htmlFor={fieldId('auth')}>
+              <span>Auth code</span>
+              <input id={fieldId('auth')} value={draft.auth_code} onChange={event => updateField('auth_code', event.target.value)} maxLength={40} />
+            </label>
+          </div>
+          {error && <p className="account-message account-message--error" role="alert">{error}</p>}
+          {notice && <p className="account-message" role="status">{notice}</p>}
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save invoice'}
+          </button>
+        </form>
+      )}
+      {preview && <AppointmentReceipt invoice={preview} />}
+    </div>
+  )
+}

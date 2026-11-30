@@ -743,3 +743,83 @@ drop policy if exists "Admins can view reservation photos" on storage.objects;
 create policy "Admins can view reservation photos"
   on storage.objects for select to authenticated
   using (bucket_id = 'reservation-photos' and public.is_admin());
+
+-- Invoices are written by the admin. He emails the receipt from his own mail.
+-- When the address matches an account, the customer can also open, print, and save it.
+-- Re-run this file in the Supabase SQL Editor after pulling.
+
+drop function if exists public.send_invoice_email(uuid);
+drop table if exists public.shop_email_settings;
+
+create sequence if not exists public.invoice_number_seq start with 10001;
+
+create table if not exists public.invoices (
+  id uuid primary key default gen_random_uuid(),
+  invoice_number text not null unique default lpad(nextval('public.invoice_number_seq')::text, 5, '0'),
+  owner_id uuid references public.profiles(id) on delete set null,
+  reservation_id uuid references public.reservations(id) on delete set null,
+  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  customer_name text not null,
+  customer_email text not null,
+  customer_phone text not null default '',
+  customer_address text not null default '',
+  vehicle text not null,
+  service text not null default '',
+  notes text not null default '',
+  description text not null,
+  total_amount numeric(10, 2) not null,
+  currency text not null default 'USD',
+  paid_at timestamptz,
+  transaction_id text not null default '',
+  payment_method text not null default '',
+  transaction_type text not null default '',
+  auth_code text not null default '',
+  created_at timestamptz not null default now(),
+  constraint invoices_total_nonnegative check (total_amount >= 0),
+  constraint invoices_email_present check (length(trim(customer_email)) > 3),
+  constraint invoices_name_present check (length(trim(customer_name)) > 0),
+  constraint invoices_vehicle_present check (length(trim(vehicle)) > 0),
+  constraint invoices_description_present check (length(trim(description)) > 0)
+);
+
+create index if not exists invoices_owner_id_idx on public.invoices (owner_id);
+create index if not exists invoices_reservation_id_idx on public.invoices (reservation_id);
+create index if not exists invoices_customer_email_idx on public.invoices (lower(customer_email));
+
+alter table public.invoices drop column if exists email_html;
+alter table public.invoices drop column if exists emailed_at;
+
+alter table public.invoices enable row level security;
+
+grant usage, select on sequence public.invoice_number_seq to authenticated;
+
+grant insert (
+  owner_id, reservation_id, customer_name, customer_email, customer_phone, customer_address,
+  vehicle, service, notes, description, total_amount, currency, paid_at,
+  transaction_id, payment_method, transaction_type, auth_code
+) on table public.invoices to authenticated;
+
+revoke update on table public.invoices from authenticated;
+
+grant select (
+  id, invoice_number, owner_id, reservation_id, created_by,
+  customer_name, customer_email, customer_phone, customer_address,
+  vehicle, service, notes, description, total_amount, currency, paid_at,
+  transaction_id, payment_method, transaction_type, auth_code, created_at
+) on table public.invoices to authenticated;
+
+drop policy if exists "Admins can create invoices" on public.invoices;
+create policy "Admins can create invoices"
+  on public.invoices for insert to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "Admins can update invoice email" on public.invoices;
+
+drop policy if exists "Customers can read their invoices" on public.invoices;
+create policy "Customers can read their invoices"
+  on public.invoices for select to authenticated
+  using (
+    public.is_admin()
+    or owner_id = auth.uid()
+    or lower(customer_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );

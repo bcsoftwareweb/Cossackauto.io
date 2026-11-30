@@ -1420,6 +1420,195 @@ section.hero {
 	white-space: pre-wrap;
 }
 
+.receipt-sheet {
+	margin-top: 1.5rem;
+	padding: clamp(1.25rem, 3vw, 2rem);
+	border: 1px solid var(--color-border);
+	border-top: 3px solid var(--color-red);
+	border-radius: var(--radius);
+	background: #fff;
+	color: var(--color-charcoal);
+}
+
+.receipt-shop {
+	margin: 0 0 0.35rem;
+	color: var(--color-red);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.receipt-header h3,
+.receipt-header p,
+.receipt-note {
+	margin: 0.2rem 0 0;
+}
+
+.receipt-header h3 {
+	font-size: 1.5rem;
+}
+
+.receipt-details {
+	display: grid;
+	gap: 0.75rem;
+	margin: 1.25rem 0 0;
+}
+
+.receipt-details div {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	gap: 0.75rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--color-border);
+}
+
+.receipt-details dt {
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.receipt-details dd {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.receipt-note {
+	margin-top: 1.25rem;
+	color: var(--color-muted);
+	font-size: 0.875rem;
+}
+
+.receipt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+
+.invoice-section-title {
+	margin: 1.25rem 0 0;
+	padding: 0.4rem 0.65rem;
+	background: #eceae6;
+	color: var(--color-charcoal);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.invoice-row {
+	display: grid;
+	grid-template-columns: 9.5rem minmax(0, 1fr);
+	gap: 0.75rem;
+	padding: 0.6rem 0.65rem;
+	border-bottom: 1px solid var(--color-border);
+	font-size: 0.9375rem;
+}
+
+.invoice-row span {
+	color: var(--color-muted);
+}
+
+.invoice-row strong,
+.invoice-block p {
+	margin: 0;
+	font-weight: 600;
+	white-space: pre-wrap;
+}
+
+.invoice-block {
+	display: grid;
+	gap: 0.25rem;
+	padding: 0.75rem 0.65rem 0;
+}
+
+.invoice-split {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+	align-items: start;
+}
+
+.invoice-total {
+	margin: 1rem 0 0;
+	padding-top: 0.75rem;
+	border-top: 2px solid var(--color-charcoal);
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+
+.invoice-form-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem 1rem;
+	margin-top: 1rem;
+}
+
+.invoice-form-grid .is-wide {
+	grid-column: 1 / -1;
+}
+
+.invoice-form-grid textarea {
+	min-height: 5.5rem;
+}
+
+.invoice-form-grid + .account-message,
+.invoice-form-grid + .btn-primary,
+.garage-admin-form .btn-primary {
+	margin-top: 1rem;
+}
+
+.receipt-open {
+	margin-top: 0.75rem;
+}
+
+@media (max-width: 1024px) {
+	.receipt-sheet {
+		margin-bottom: 4.5rem;
+	}
+}
+
+@media (max-width: 720px) {
+	.invoice-split,
+	.invoice-form-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.invoice-row {
+		grid-template-columns: 1fr;
+		gap: 0.2rem;
+	}
+}
+
+@media print {
+	body.printing-receipt * {
+		visibility: hidden;
+	}
+
+	body.printing-receipt .receipt-sheet.is-printing,
+	body.printing-receipt .receipt-sheet.is-printing * {
+		visibility: visible;
+	}
+
+	body.printing-receipt .receipt-sheet.is-printing {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		margin: 0;
+		border: 0;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+
+	body.printing-receipt .receipt-actions {
+		display: none;
+	}
+}
+
 .garage-admin-layout {
 	display: grid;
 	grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);

@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react'
+import AppointmentReceipt from '../components/AppointmentReceipt'
+import InvoiceComposer from '../components/InvoiceComposer'
 import { supabase } from '../utils/supabase'
 import { garageSchemaMessage } from '../utils/garage'
+import { INVOICE_COLUMNS, formatMoney, invoiceDocument } from '../utils/invoice'
 
 const EMPTY_UPDATE = { title: '', body: '', is_published: true }
 
@@ -12,6 +15,21 @@ export default function ReservationManager() {
   const [message, setMessage] = useState('')
   const [savingId, setSavingId] = useState(null)
   const [drafts, setDrafts] = useState({})
+  const [customers, setCustomers] = useState([])
+  const [invoices, setInvoices] = useState([])
+  const [openInvoiceId, setOpenInvoiceId] = useState(null)
+
+  async function loadInvoices() {
+    const { data, error } = await supabase
+      .from('invoices')
+      .select(INVOICE_COLUMNS)
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('Loading invoices failed:', error)
+      return
+    }
+    setInvoices(data ?? [])
+  }
 
   async function loadReservations() {
     setLoading(true)
@@ -23,6 +41,10 @@ export default function ReservationManager() {
         .order('created_at', { ascending: false })
       if (error) throw error
       setReservations(data ?? [])
+      const customersResult = await supabase.rpc('admin_list_customers')
+      if (customersResult.error) console.error('Loading customers failed:', customersResult.error)
+      else setCustomers(customersResult.data ?? [])
+      await loadInvoices()
     } catch (error) {
       console.error('Loading reservations failed:', error)
       setLoadError(garageSchemaMessage(error, 'Reservations could not be loaded. Apply the latest schema.sql in the Supabase SQL Editor.'))
@@ -69,7 +91,7 @@ export default function ReservationManager() {
       <div className="cms-manager-heading">
         <div>
           <h2>Reservations</h2>
-          <p>Every booking arrives here, including guests. Account bookings also add the car to that customer&apos;s garage, where you can post updates.</p>
+          <p>Every booking arrives here, including guests. Create the invoice, then email it from your own mail. If the address matches an account, the receipt is saved there too.</p>
         </div>
         <span className="cms-review-pending-count">
           {loading ? 'Loading...' : `${reservations.length} ${reservations.length === 1 ? 'request' : 'requests'}`}
@@ -89,13 +111,14 @@ export default function ReservationManager() {
           {reservations.map(reservation => {
             const draft = { ...EMPTY_UPDATE, ...drafts[reservation.id] }
             const hasAccount = Boolean(reservation.owner_id && reservation.vehicle_id)
+            const reservationInvoices = invoices.filter(invoice => invoice.reservation_id === reservation.id)
             return (
               <article className="garage-car" key={reservation.id}>
                 <header className="garage-car-header">
                   <div>
                     <h3>{reservation.vehicle || 'Vehicle not listed'}</h3>
                     <p>{reservation.service || 'Service not listed'}</p>
-                    <p className="garage-car-count">{hasAccount ? 'Account · in their garage' : 'Guest · email and admin only'}</p>
+                    <p className="garage-car-count">{hasAccount ? 'Account · in their garage' : 'Guest'}</p>
                   </div>
                   <p className="customer-update-date">{new Date(reservation.created_at).toLocaleDateString()}</p>
                 </header>
@@ -105,6 +128,26 @@ export default function ReservationManager() {
                   {reservation.phone && <p><a href={`tel:${reservation.phone}`}>{reservation.phone}</a></p>}
                   {reservation.notes && <p>{reservation.notes}</p>}
                 </div>
+                {reservationInvoices.length > 0 && (
+                  <div className="garage-updates">
+                    {reservationInvoices.map(invoice => (
+                      <div key={invoice.id}>
+                        <p className="garage-car-count">
+                          Invoice {invoice.invoice_number} · {formatMoney(invoice.total_amount, invoice.currency)}
+                        </p>
+                        <button
+                          type="button"
+                          className="btn-secondary receipt-open"
+                          onClick={() => setOpenInvoiceId(current => current === invoice.id ? null : invoice.id)}
+                        >
+                          {openInvoiceId === invoice.id ? 'Hide receipt' : 'Receipt'}
+                        </button>
+                        {openInvoiceId === invoice.id && <AppointmentReceipt invoice={invoiceDocument(invoice)} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <InvoiceComposer reservation={reservation} customers={customers} onCreated={loadInvoices} />
                 {hasAccount ? (
                   <form className="garage-admin-form" onSubmit={event => postUpdate(event, reservation)}>
                     <h3>Update for this car</h3>

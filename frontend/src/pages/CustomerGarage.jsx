@@ -2,12 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { supabase } from '../utils/supabase'
 import { formatVehicleDetails, formatVehicleTitle, garageSchemaMessage } from '../utils/garage'
+import AppointmentReceipt from '../components/AppointmentReceipt'
+import { INVOICE_COLUMNS, invoiceDocument } from '../utils/invoice'
 
 export default function CustomerGarage() {
   const { user } = useOutletContext()
+  const [openReceiptId, setOpenReceiptId] = useState(null)
   const [vehicles, setVehicles] = useState([])
   const [updates, setUpdates] = useState([])
   const [appointments, setAppointments] = useState([])
+  const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(true)
   const [removingId, setRemovingId] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -18,7 +22,7 @@ export default function CustomerGarage() {
     setLoading(true)
     setLoadError('')
     try {
-      const [vehiclesResult, updatesResult, appointmentsResult] = await Promise.all([
+      const [vehiclesResult, updatesResult, appointmentsResult, invoicesResult] = await Promise.all([
         supabase
           .from('customer_vehicles')
           .select('id, year, make, model, nickname, created_at')
@@ -31,16 +35,22 @@ export default function CustomerGarage() {
           .order('created_at', { ascending: false }),
         supabase
           .from('reservations')
-          .select('id, vehicle_id, service, notes, created_at')
+          .select('id, vehicle_id, name, email, phone, vehicle, service, notes, created_at')
           .eq('owner_id', user.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('invoices')
+          .select(INVOICE_COLUMNS)
           .order('created_at', { ascending: false }),
       ])
       if (vehiclesResult.error) throw vehiclesResult.error
       if (updatesResult.error) throw updatesResult.error
       if (appointmentsResult.error) console.error('Loading appointments failed:', appointmentsResult.error)
+      if (invoicesResult.error) console.error('Loading invoices failed:', invoicesResult.error)
       setVehicles(vehiclesResult.data ?? [])
       setUpdates(updatesResult.data ?? [])
       setAppointments(appointmentsResult.error ? [] : (appointmentsResult.data ?? []))
+      setInvoices(invoicesResult.error ? [] : (invoicesResult.data ?? []))
     } catch (error) {
       console.error('Loading the garage failed:', error)
       setLoadError(garageSchemaMessage(error, 'Your garage could not be loaded.'))
@@ -75,6 +85,17 @@ export default function CustomerGarage() {
     })
     return grouped
   }, [appointments])
+
+  const invoicesByReservation = useMemo(() => {
+    const grouped = new Map()
+    invoices.forEach(invoice => {
+      if (!invoice.reservation_id) return
+      const list = grouped.get(invoice.reservation_id) ?? []
+      list.push(invoice)
+      grouped.set(invoice.reservation_id, list)
+    })
+    return grouped
+  }, [invoices])
 
   const updateCount = useMemo(
     () => Array.from(updatesByVehicle.values()).reduce((total, list) => total + list.length, 0),
@@ -152,13 +173,30 @@ export default function CustomerGarage() {
                 </header>
                 {vehicleAppointments.length > 0 && (
                   <div className="garage-updates">
-                    {vehicleAppointments.map(appointment => (
-                      <article className="garage-update" key={appointment.id}>
-                        <p className="customer-update-date">{new Date(appointment.created_at).toLocaleDateString()}</p>
-                        <h4>{appointment.service || 'Appointment request'}</h4>
-                        {appointment.notes && <p>{appointment.notes}</p>}
-                      </article>
-                    ))}
+                    {vehicleAppointments.map(appointment => {
+                      const appointmentInvoices = invoicesByReservation.get(appointment.id) ?? []
+                      return (
+                        <article className="garage-update" key={appointment.id}>
+                          <p className="customer-update-date">{new Date(appointment.created_at).toLocaleDateString()}</p>
+                          <h4>{appointment.service || 'Appointment request'}</h4>
+                          {appointment.notes && <p>{appointment.notes}</p>}
+                          {appointmentInvoices.map(invoice => (
+                            <div key={invoice.id}>
+                              <button
+                                type="button"
+                                className="btn-secondary receipt-open"
+                                onClick={() => setOpenReceiptId(current => current === invoice.id ? null : invoice.id)}
+                              >
+                                {openReceiptId === invoice.id ? 'Hide receipt' : `Invoice ${invoice.invoice_number}`}
+                              </button>
+                              {openReceiptId === invoice.id && (
+                                <AppointmentReceipt invoice={invoiceDocument(invoice)} />
+                              )}
+                            </div>
+                          ))}
+                        </article>
+                      )
+                    })}
                   </div>
                 )}
                 {vehicleUpdates.length ? (
