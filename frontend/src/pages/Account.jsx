@@ -21,7 +21,7 @@ export default function Account() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [settingsMessage, setSettingsMessage] = useState('')
   const [settingsError, setSettingsError] = useState('')
-  const [settingsView, setSettingsView] = useState('menu')
+  const [settingsView, setSettingsView] = useState(() => sessionStorage.getItem('admin-settings-view') || 'menu')
 
   useEffect(() => {
     let active = true
@@ -171,6 +171,7 @@ export default function Account() {
 
   function openSettings(view) {
     setSettingsView(view)
+    sessionStorage.setItem('admin-settings-view', view)
     setSettingsMessage('')
     setSettingsError('')
   }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import CmsImageField from '../components/CmsImageField'
 import WebsiteEditor from './WebsiteEditor'
 import AdminInvoices from './AdminInvoices'
@@ -401,9 +402,37 @@ const CONTENT_TABS = [
   ['pages', 'Pages'],
 ]
 
+const WORK_SECTION_KEY = 'admin-work-section'
+const CONTENT_SECTION_KEY = 'admin-content-section'
+
+function storedSection(key, tabs, fallback) {
+  const stored = sessionStorage.getItem(key)
+  return tabs.some(([id]) => id === stored) ? stored : fallback
+}
+
 export default function AdminDashboard({ user, mode = 'work', onBack }) {
   const tabs = mode === 'content' ? CONTENT_TABS : WORK_TABS
-  const [tab, setTab] = useState(tabs[0][0])
+  const { section } = useParams()
+  const navigate = useNavigate()
+  const [contentTab, setContentTab] = useState(() => storedSection(CONTENT_SECTION_KEY, CONTENT_TABS, 'content'))
+  const rememberedWorkTab = storedSection(WORK_SECTION_KEY, WORK_TABS, 'updates')
+  const workTab = WORK_TABS.some(([id]) => id === section) ? section : rememberedWorkTab
+  const tab = mode === 'content' ? contentTab : workTab
+
+  useEffect(() => {
+    if (mode !== 'work' || section === workTab) return
+    navigate(`/admin/${workTab}`, { replace: true })
+  }, [mode, navigate, section, workTab])
+
+  function selectTab(id) {
+    if (mode === 'content') {
+      sessionStorage.setItem(CONTENT_SECTION_KEY, id)
+      setContentTab(id)
+      return
+    }
+    sessionStorage.setItem(WORK_SECTION_KEY, id)
+    navigate(`/admin/${id}`)
+  }
 
   return (
     <section className="cms-admin-section">
@@ -428,7 +457,7 @@ export default function AdminDashboard({ user, mode = 'work', onBack }) {
               key={id}
               aria-current={tab === id ? 'page' : undefined}
               className={tab === id ? 'is-active' : ''}
-              onClick={() => setTab(id)}
+              onClick={() => selectTab(id)}
             >
               {label}
             </button>

@@ -47,7 +47,7 @@ export default function App() {
               <Route path="garage" element={<CustomerGarage />} />
               <Route path="invoices" element={<CustomerInvoices />} />
             </Route>
-            <Route path="/admin" element={<AdminAccount />} />
+            <Route path="/admin/:section?" element={<AdminAccount />} />
             <Route path="/updates" element={<CustomerUpdates />} />
             <Route path="/pages/:slug" element={<CustomPage />} />
           </Routes>
