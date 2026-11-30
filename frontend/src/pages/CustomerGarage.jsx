@@ -1,19 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { supabase } from '../utils/supabase'
 import { formatVehicleDetails, formatVehicleTitle, garageSchemaMessage } from '../utils/garage'
-
-const EMPTY_CAR = { year: '', make: '', model: '', nickname: '' }
-const CURRENT_YEAR = new Date().getFullYear()
 
 export default function CustomerGarage() {
   const { user } = useOutletContext()
   const [vehicles, setVehicles] = useState([])
   const [updates, setUpdates] = useState([])
   const [appointments, setAppointments] = useState([])
-  const [form, setForm] = useState(EMPTY_CAR)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [formError, setFormError] = useState('')
@@ -86,49 +81,6 @@ export default function CustomerGarage() {
     [updatesByVehicle]
   )
 
-  function updateForm(field, value) {
-    setForm(current => ({ ...current, [field]: value }))
-  }
-
-  async function addVehicle(event) {
-    event.preventDefault()
-    const year = Number(form.year)
-    const make = form.make.trim()
-    const model = form.model.trim()
-    const nickname = form.nickname.trim()
-
-    if (!Number.isInteger(year) || year < 1985 || year > CURRENT_YEAR) {
-      setFormError(`Enter a year between 1985 and ${CURRENT_YEAR}.`)
-      return
-    }
-    if (!make || !model) {
-      setFormError('Make and model are required.')
-      return
-    }
-
-    setSaving(true)
-    setFormError('')
-    setMessage('')
-    try {
-      const { error } = await supabase.from('customer_vehicles').insert({
-        owner_id: user.id,
-        year,
-        make,
-        model,
-        nickname,
-      })
-      if (error) throw error
-      setForm(EMPTY_CAR)
-      setMessage('Vehicle added to your garage.')
-      await loadGarage()
-    } catch (error) {
-      console.error('Adding a vehicle failed:', error)
-      setFormError(garageSchemaMessage(error, 'The vehicle could not be added.'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
   async function removeVehicle(vehicle) {
     const label = formatVehicleTitle(vehicle)
     if (!window.confirm(`Remove ${label} from your garage? Shop updates for this vehicle will be removed too.`)) return
@@ -166,45 +118,6 @@ export default function CustomerGarage() {
       {loadError && <p className="account-message account-message--error" role="alert">{loadError}</p>}
       {formError && <p className="account-message account-message--error" role="alert">{formError}</p>}
       {message && <p className="account-message" role="status">{message}</p>}
-
-      <form className="cms-editor-card garage-add-form" onSubmit={addVehicle}>
-        <h3>Add a vehicle</h3>
-        <div className="garage-add-grid">
-          <label className="cms-field">
-            <span>Year</span>
-            <input
-              inputMode="numeric"
-              value={form.year}
-              onChange={event => updateForm('year', event.target.value)}
-              min={1985}
-              max={CURRENT_YEAR}
-              required
-            />
-          </label>
-          <label className="cms-field">
-            <span>Make</span>
-            <input value={form.make} onChange={event => updateForm('make', event.target.value)} maxLength={60} required />
-          </label>
-          <label className="cms-field">
-            <span>Model</span>
-            <input value={form.model} onChange={event => updateForm('model', event.target.value)} maxLength={60} required />
-          </label>
-        </div>
-        <label className="cms-field">
-          <span>Nickname</span>
-          <input
-            value={form.nickname}
-            onChange={event => updateForm('nickname', event.target.value)}
-            maxLength={60}
-            placeholder="Optional, such as Daily driver"
-          />
-        </label>
-        <div className="cms-form-actions">
-          <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Adding...' : 'Add to garage'}
-          </button>
-        </div>
-      </form>
 
       {loading ? (
         <p role="status">Loading your garage...</p>
@@ -267,7 +180,7 @@ export default function CustomerGarage() {
         </div>
       ) : (
         <div className="cms-empty-state">
-          <p>Your garage is empty. Book an appointment while signed in and the car will be listed here, or add one now.</p>
+          <p>Your garage is empty. <Link to="/reservation">Book an appointment</Link> while you are signed in and the car is added here.</p>
         </div>
       )}
     </div>

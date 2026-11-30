@@ -1356,8 +1356,9 @@ section.hero {
 	padding: var(--section-py-mobile) 0;
 }
 
-.garage-add-form {
-	margin-bottom: 1.5rem;
+.cms-empty-state a {
+	color: var(--color-red);
+	font-weight: 600;
 }
 
 .garage-add-grid {
