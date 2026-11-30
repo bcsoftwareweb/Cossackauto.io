@@ -94,8 +94,10 @@ export function PageIntro({ section, fallback, heading = 'h2' }) {
   )
 }
 
-export function SiteContentSections({ sections, error = '' }) {
-  const contentSections = sections.filter(section => section.section_type === 'content')
+export function SiteContentSections({ sections, error = '', excludeKeys = [] }) {
+  const contentSections = sections.filter(section =>
+    section.section_type === 'content' && !excludeKeys.includes(section.section_key)
+  )
 
   return (
     <>

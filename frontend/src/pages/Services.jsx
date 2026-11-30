@@ -13,6 +13,8 @@ const DEFAULT_SERVICES = [
   { title: 'Pre-purchase Inspections', desc: 'Vehicle inspections for buyers before making a purchase decision.' }
 ]
 
+const DEFAULT_NOTE = '***Not Offered*** Major rebuilds, subframe removal, or anything that needs a lift beyond what can safely be done on jack stands'
+
 const DEFAULT_INTRO = {
   eyebrow: 'What we offer',
   title: 'Services',
@@ -22,6 +24,8 @@ const DEFAULT_INTRO = {
 export default function Services() {
   const { sections, loading, error } = useSiteSections('services')
   const intro = sections.find(section => section.section_type === 'intro')
+  const note = sections.find(section => section.section_key === 'services-note')
+  const noteText = note ? (note.body || note.title) : DEFAULT_NOTE
   const serviceSections = sections.filter(section => section.section_type === 'service')
   const services = loading || error ? DEFAULT_SERVICES : serviceSections
 
@@ -43,7 +47,7 @@ export default function Services() {
               <h3>{service.title}</h3>
               <p className="cms-section-body">{service.body ?? service.desc}</p>
               <div className="mt-auto">
-                <Link to="/reservation" state={{ prefill: service.title }} className="service-book">Book appointment</Link>
+                <Link to="/reservation" state={{ prefill: service.title }} className="service-book">{service.button_label || 'Book appointment'}</Link>
               </div>
             </article>
           ))}
@@ -52,10 +56,10 @@ export default function Services() {
         {!loading && !error && services.length === 0 && (
           <p className="cms-load-error" role="status">No services are currently listed.</p>
         )}
-        <p className="mt-10 text-center font-bold text-red-700">
-          ***Not Offered*** Major rebuilds, subframe removal, or anything that needs a lift beyond what can safely be done on jack stands
-        </p>
-        <SiteContentSections sections={sections} error={error} />
+        {noteText && (
+          <p className="mt-10 text-center font-bold text-red-700">{noteText}</p>
+        )}
+        <SiteContentSections sections={sections} error={error} excludeKeys={['services-note']} />
       </div>
     </section>
   )

@@ -6,8 +6,8 @@ import { invoiceBlocks, invoiceFileHtml, receiptMailto } from '../utils/invoice'
 function shopFromSettings(siteSettings) {
   return {
     name: siteSettings.site_name || 'Cossack Auto Solutions',
-    phone: CONTACT.phone,
-    email: CONTACT.email,
+    phone: siteSettings.phone ?? CONTACT.phone,
+    email: siteSettings.email ?? CONTACT.email,
   }
 }
 

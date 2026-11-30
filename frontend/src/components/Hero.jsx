@@ -1,5 +1,4 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
 import { ContentAction, getSiteImageUrl } from './SiteContent'
 
 const DEFAULT_HERO = {
@@ -10,8 +9,10 @@ const DEFAULT_HERO = {
   button_url: '/reservation',
 }
 
-export default function Hero({ content, error = '' }) {
+export default function Hero({ content, secondary, error = '' }) {
   const hero = content ?? DEFAULT_HERO
+  const secondLabel = secondary ? (secondary.title || secondary.button_label || '') : 'Browse services'
+  const secondUrl = secondary ? (secondary.button_url || '') : '/services'
   const imageUrl = getSiteImageUrl(hero.image_path)
 
   return (
@@ -26,7 +27,7 @@ export default function Hero({ content, error = '' }) {
           {imageUrl && <img className="hero-content-image" src={imageUrl} alt={hero.title || 'Shop image'} />}
           <div className="hero-actions">
             <ContentAction label={hero.button_label} url={hero.button_url} className="btn-primary btn-lg" />
-            <Link to="/services" className="hero-link">Browse services</Link>
+            <ContentAction label={secondLabel} url={secondUrl} className="hero-link" />
           </div>
         </div>
       </div>

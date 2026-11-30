@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import CONTACT from '../config/contact'
+import useSiteSettings from '../hooks/useSiteSettings'
 
 const IconSms = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
@@ -22,7 +23,11 @@ const IconEmail = () => (
 )
 
 const StickyContact = () => {
-  const { phone, sms, email, stickyColor } = CONTACT
+  const siteSettings = useSiteSettings()
+  const phone = siteSettings.phone ?? CONTACT.phone
+  const sms = siteSettings.sms ?? CONTACT.sms
+  const email = siteSettings.email ?? CONTACT.email
+  const { stickyColor } = CONTACT
 
   // allow overriding the sticky button color via CSS custom property
   const style = stickyColor ? { ['--sticky-contact-bg']: stickyColor } : undefined

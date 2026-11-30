@@ -205,6 +205,33 @@ create policy "Admins can manage site settings"
   using (public.is_admin())
   with check (public.is_admin());
 
+alter table public.site_settings
+  add column if not exists phone text not null default '+13477994281',
+  add column if not exists sms text not null default '+13477994281',
+  add column if not exists email text not null default '',
+  add column if not exists address text not null default '',
+  add column if not exists hours text not null default E'Mon – Fri|8:00 AM – 6:00 PM\nSaturday|9:00 AM – 2:00 PM\nSunday|10:00 AM – 4:00 PM',
+  add column if not exists tagline text not null default 'Honest neighborhood auto repair — fair prices, quality work, and service you can trust.',
+  add column if not exists book_label text not null default 'Book now';
+
+alter table public.site_settings drop constraint if exists site_settings_phone_len;
+alter table public.site_settings add constraint site_settings_phone_len check (char_length(phone) <= 40);
+alter table public.site_settings drop constraint if exists site_settings_sms_len;
+alter table public.site_settings add constraint site_settings_sms_len check (char_length(sms) <= 40);
+alter table public.site_settings drop constraint if exists site_settings_email_len;
+alter table public.site_settings add constraint site_settings_email_len check (char_length(email) <= 120);
+alter table public.site_settings drop constraint if exists site_settings_address_len;
+alter table public.site_settings add constraint site_settings_address_len check (char_length(address) <= 200);
+alter table public.site_settings drop constraint if exists site_settings_hours_len;
+alter table public.site_settings add constraint site_settings_hours_len check (char_length(hours) <= 800);
+alter table public.site_settings drop constraint if exists site_settings_tagline_len;
+alter table public.site_settings add constraint site_settings_tagline_len check (char_length(tagline) <= 300);
+alter table public.site_settings drop constraint if exists site_settings_book_label_len;
+alter table public.site_settings add constraint site_settings_book_label_len check (char_length(book_label) <= 40);
+
+grant update (phone, sms, email, address, hours, tagline, book_label)
+  on table public.site_settings to authenticated;
+
 create table if not exists public.site_navigation (
   id uuid primary key default gen_random_uuid(),
   label text not null check (length(trim(label)) between 1 and 60),
@@ -446,6 +473,7 @@ insert into public.site_sections (
 )
 values
   ('home', 'home-hero', 'hero', 'Neighborhood auto repair', 'Cossack Auto Solutions', 'Honest work and fair prices from a shop you can trust down the street.', 'Book an appointment', '/reservation', 0, true),
+  ('home', 'home-secondary-link', 'content', '', 'Browse services', '', null, '/services', 5, true),
   ('about', 'about-intro', 'intro', 'About us', 'Meet the shop', 'Your trusted neighborhood auto repair shop. Honest work, fair prices, quality service.', null, null, 0, true),
   ('about', 'about-profile', 'profile', '', 'Your Name', 'Hi, I''m Your Name — owner of Cossack Auto Solutions. I started this shop because I believe in honest, high-quality auto repair.' || E'\n\n' || 'I treat every vehicle like my own and stand behind my work. If you''d like to schedule service, please use the button below to book an appointment.', 'Book an appointment', '/reservation', 1, true),
   ('services', 'services-intro', 'intro', 'What we offer', 'Services', 'From oil changes and fluid service to brakes, suspension, diagnostics, engine repair, and pre-purchase inspections, we provide reliable maintenance and repair solutions for your vehicle.', null, null, 0, true),
@@ -457,6 +485,7 @@ values
   ('services', 'service-diagnostics', 'service', '', 'Diagnostics and Check Engine Lights', 'Vehicle diagnostics and check engine light testing and troubleshooting.', null, null, 60, true),
   ('services', 'service-engine-repair', 'service', '', 'Engine Repair Work', 'Engine repair and related mechanical service.', null, null, 70, true),
   ('services', 'service-inspections', 'service', '', 'Pre-purchase Inspections', 'Vehicle inspections for buyers before making a purchase decision.', null, null, 80, true),
+  ('services', 'services-note', 'content', '', '', '***Not Offered*** Major rebuilds, subframe removal, or anything that needs a lift beyond what can safely be done on jack stands', null, null, 200, true),
   ('reviews', 'reviews-intro', 'intro', 'Testimonials', 'Customer reviews', 'We''d love to hear about your experience with Cossack Auto Solutions.', null, null, 0, true),
   ('reservation', 'reservation-intro', 'intro', 'Schedule service', 'Book an appointment', 'Fill out the form below and we''ll get back to you to confirm your appointment.', null, null, 0, true)
 on conflict (page_slug, section_key) do nothing;

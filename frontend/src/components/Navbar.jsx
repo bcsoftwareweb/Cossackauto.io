@@ -202,7 +202,7 @@ export default function Navbar() {
               ))}
             </ul>
             <div className="mobile-nav-actions p-4 border-t border-white/5">
-              <Link to="/reservation" onClick={handleNavLinkClick} className="btn-primary flex-1 text-center py-3">Book now</Link>
+              <Link to="/reservation" onClick={handleNavLinkClick} className="btn-primary flex-1 text-center py-3">{siteSettings.book_label || 'Book now'}</Link>
               {profileRole === 'admin' && (
                 <Link to="/admin" onClick={handleNavLinkClick} className="account-cta">Dashboard</Link>
               )}
@@ -215,7 +215,7 @@ export default function Navbar() {
         )}
 
         <div className="hidden lg:flex items-center ml-4 header-cta">
-          <Link to="/reservation" className="btn-primary">Book now</Link>
+          <Link to="/reservation" className="btn-primary">{siteSettings.book_label || 'Book now'}</Link>
           {profileRole === 'admin' && (
             <Link to="/admin" className="account-cta">Dashboard</Link>
           )}

@@ -153,7 +153,7 @@ export default function SitePagesManager() {
       <div className="cms-manager-heading">
         <div>
           <h2>Website pages</h2>
-          <p>Create pages for the site, then add text and image sections in Manage Content.</p>
+          <p>Add or remove pages here. The words and photos on a page are edited under Website.</p>
         </div>
         <button type="button" className="btn-primary" onClick={startNewPage}>Add page</button>
       </div>

@@ -190,7 +190,7 @@ export default function SiteDesignManager({ user }) {
       <div className="cms-manager-heading">
         <div>
           <h2>Header and navigation</h2>
-          <p>Change your logo and site name, choose header colors, and organize the main menu.</p>
+          <p>Change the logo, site name, header colors, and menu. Phone, hours, and footer text are edited under Website.</p>
         </div>
       </div>
 
