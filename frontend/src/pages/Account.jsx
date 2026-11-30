@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import AdminDashboard from './AdminDashboard'
 import CustomerDashboard from './CustomerDashboard'
 import { supabase } from '../utils/supabase'
 
 const initialForm = { fullName: '', email: '', password: '', confirmPassword: '' }
 
 export default function Account() {
-  const location = useLocation()
   const [mode, setMode] = useState('signin')
   const [form, setForm] = useState(initialForm)
   const [feedback, setFeedback] = useState({ message: '', error: '' })
@@ -18,6 +15,11 @@ export default function Account() {
   const [sessionMessage, setSessionMessage] = useState('')
   const [sessionError, setSessionError] = useState('')
   const [profileError, setProfileError] = useState('')
+  const [settingsName, setSettingsName] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [settingsMessage, setSettingsMessage] = useState('')
+  const [settingsError, setSettingsError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -73,6 +75,7 @@ export default function Account() {
         }
 
         setProfile(data)
+        setSettingsName(data.full_name || '')
         setProfileError('')
       } catch (error) {
         if (!active) return
@@ -164,9 +167,91 @@ export default function Account() {
     }
   }
 
+  async function saveName(event) {
+    event.preventDefault()
+    setSubmitting(true)
+    setSettingsMessage('')
+    setSettingsError('')
+    try {
+      const fullName = settingsName.trim()
+      const { error } = await supabase.from('profiles').update({ full_name: fullName }).eq('id', user.id)
+      if (error) throw error
+      setProfile(current => ({ ...current, full_name: fullName }))
+      setSettingsMessage('Your name was saved.')
+    } catch (error) {
+      console.error('Saving the account name failed:', error)
+      setSettingsError(error.message || 'The name could not be saved.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function savePassword(event) {
+    event.preventDefault()
+    setSettingsMessage('')
+    setSettingsError('')
+    if (newPassword.length < 6) {
+      setSettingsError('Use a password of at least 6 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setSettingsError('The new passwords do not match.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+      setNewPassword('')
+      setConfirmPassword('')
+      setSettingsMessage('Your password was updated.')
+    } catch (error) {
+      console.error('Updating the password failed:', error)
+      setSettingsError(error.message || 'The password could not be updated.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   if (!loadingSession && user && profile?.role === 'admin') {
-    const initialTab = location.pathname.includes('/invoices') ? 'invoices' : 'content'
-    return <AdminDashboard user={user} onSignOut={onSignOut} initialTab={initialTab} />
+    return (
+      <section className="account-section">
+        <header className="account-page-header">
+          <p className="page-eyebrow">Account</p>
+          <h1>Account settings</h1>
+          <p>{user.email}</p>
+        </header>
+        {settingsMessage && <p className="account-message" role="status">{settingsMessage}</p>}
+        {settingsError && <p className="account-message account-message--error" role="alert">{settingsError}</p>}
+        <article className="account-card account-card--admin">
+          <form className="account-settings-form" onSubmit={saveName}>
+            <label className="cms-field">
+              <span>Name</span>
+              <input value={settingsName} onChange={event => setSettingsName(event.target.value)} autoComplete="name" maxLength={120} />
+            </label>
+            <label className="cms-field">
+              <span>Email</span>
+              <input value={user.email || ''} readOnly />
+            </label>
+            <button type="submit" className="btn-primary" disabled={submitting}>Save name</button>
+          </form>
+          <form className="account-settings-form" onSubmit={savePassword}>
+            <label className="cms-field">
+              <span>New password</span>
+              <input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" />
+            </label>
+            <label className="cms-field">
+              <span>Confirm new password</span>
+              <input type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" />
+            </label>
+            <button type="submit" className="btn-secondary" disabled={submitting}>Update password</button>
+          </form>
+          <button type="button" className="btn-secondary account-settings-signout" onClick={onSignOut} disabled={submitting}>
+            {submitting ? 'Signing out...' : 'Sign out'}
+          </button>
+        </article>
+      </section>
+    )
   }
 
   if (!loadingSession && user && !profile && !profileError) {

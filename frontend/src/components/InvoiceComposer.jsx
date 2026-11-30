@@ -35,6 +35,7 @@ function emptyDraft() {
 function draftFromReservation(reservation) {
   const vehicle = reservation.vehicle || ''
   const service = reservation.service || ''
+  const written = (reservation.notes || '').trim()
   return {
     ...emptyDraft(),
     customer_name: reservation.name || '',
@@ -42,9 +43,17 @@ function draftFromReservation(reservation) {
     customer_phone: reservation.phone || '',
     vehicle,
     service,
-    notes: reservation.notes || '',
-    description: service ? `${service} for ${vehicle || 'vehicle'}` : (vehicle ? `Service for ${vehicle}` : ''),
+    description: written || (service ? `${service} for ${vehicle || 'vehicle'}` : (vehicle ? `Service for ${vehicle}` : '')),
   }
+}
+
+function latestReservationForCustomer(customer, reservations) {
+  if (!customer) return null
+  const email = (customer.email || '').trim().toLowerCase()
+  return reservations.find(item =>
+    item.owner_id === customer.id
+    || (email && (item.email || '').trim().toLowerCase() === email)
+  ) || null
 }
 
 function parseTotal(value) {
@@ -90,6 +99,12 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
     setSelectedCustomerId(customerId)
     const customer = customers.find(item => item.id === customerId)
     if (!customer) return
+    const booking = latestReservationForCustomer(customer, reservations)
+    if (booking) {
+      setSelectedReservationId(booking.id)
+      setDraft(draftFromReservation(booking))
+      return
+    }
     setDraft(current => ({
       ...current,
       customer_name: customer.full_name?.trim() || current.customer_name,
