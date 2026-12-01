@@ -8,6 +8,7 @@ import {
   invoiceDocument,
   invoiceSchemaMessage,
   matchingAccount,
+  newTransactionId,
   receiptMailto,
 } from '../utils/invoice'
 
@@ -27,7 +28,7 @@ function emptyDraft() {
     description: '',
     total_amount: '',
     paid_at: localDateTimeValue(),
-    transaction_id: '',
+    transaction_id: newTransactionId(),
     payment_method: '',
     transaction_type: 'Invoice',
   }
@@ -126,6 +127,7 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
       ...current,
       customer_name: customer.full_name?.trim() || current.customer_name,
       customer_email: customer.email || current.customer_email,
+      transaction_id: newTransactionId(),
     }))
   }
 
@@ -185,7 +187,7 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
         total_amount: total,
         currency: 'USD',
         paid_at: paidAt ? paidAt.toISOString() : null,
-        transaction_id: draft.transaction_id.trim(),
+        transaction_id: draft.transaction_id.trim() || newTransactionId(),
         payment_method: draft.payment_method.trim(),
         transaction_type: draft.transaction_type.trim(),
       }
@@ -194,19 +196,21 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
 
       const saved = invoiceDocument(inserted.data)
       setPreview(saved)
+      setDraft(current => ({ ...current, transaction_id: newTransactionId() }))
       if (send) {
         const href = receiptMailto(saved, shopFromSettings(siteSettings))
         setMailHref(href)
         openCustomerMail(saved, shopFromSettings(siteSettings))
       }
       const who = account?.name || name
+      const sentId = saved.transactionId ? ` Transaction ${saved.transactionId}.` : ''
       setNotice(send
         ? (account
-          ? `Invoice ${saved.invoiceNumber} is on ${who}'s account. Your mail is open to ${email}.`
-          : `Invoice ${saved.invoiceNumber} is saved. Your mail is open to ${email}.`)
+          ? `Invoice ${saved.invoiceNumber} is on ${who}'s account.${sentId} Your mail is open to ${email}.`
+          : `Invoice ${saved.invoiceNumber} is saved.${sentId} Your mail is open to ${email}.`)
         : (account
-          ? `Invoice ${saved.invoiceNumber} is saved on ${who}'s account.`
-          : `Invoice ${saved.invoiceNumber} is saved.`))
+          ? `Invoice ${saved.invoiceNumber} is saved on ${who}'s account.${sentId}`
+          : `Invoice ${saved.invoiceNumber} is saved.${sentId}`))
       onCreated?.()
     } catch (submitError) {
       console.error('Creating the invoice failed:', submitError)
@@ -295,7 +299,8 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
             </label>
             <label className="cms-field" htmlFor={fieldId('txn')}>
               <span>Transaction ID</span>
-              <input id={fieldId('txn')} value={draft.transaction_id} onChange={event => updateField('transaction_id', event.target.value)} maxLength={80} />
+              <input id={fieldId('txn')} value={draft.transaction_id} onChange={event => updateField('transaction_id', event.target.value)} maxLength={80} readOnly />
+              <span className="cms-field-hint">Filled in for this invoice. The next one gets a different number.</span>
             </label>
             <label className="cms-field" htmlFor={fieldId('type')}>
               <span>Transaction type</span>

@@ -19,6 +19,17 @@ export const INVOICE_COLUMNS = [
   'created_at',
 ].join(', ')
 
+const TRANSACTION_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+export function newTransactionId(date = new Date()) {
+  const pad = value => String(value).padStart(2, '0')
+  const day = `${pad(date.getFullYear() % 100)}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
+  const bytes = new Uint8Array(4)
+  crypto.getRandomValues(bytes)
+  const code = Array.from(bytes, byte => TRANSACTION_ALPHABET[byte % TRANSACTION_ALPHABET.length]).join('')
+  return `CAS-${day}-${code}`
+}
+
 export function formatPhone(raw) {
   const digits = String(raw || '').replace(/\D/g, '')
   if (digits.length === 11 && digits.startsWith('1')) {
