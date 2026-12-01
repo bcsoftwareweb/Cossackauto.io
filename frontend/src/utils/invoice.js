@@ -6,7 +6,6 @@ export const INVOICE_COLUMNS = [
   'customer_name',
   'customer_email',
   'customer_phone',
-  'customer_address',
   'vehicle',
   'service',
   'notes',
@@ -61,7 +60,6 @@ export function invoiceDocument(row) {
     customerName: row.customer_name || '',
     customerEmail: row.customer_email || '',
     customerPhone: row.customer_phone || '',
-    customerAddress: row.customer_address || '',
     vehicle: row.vehicle || '',
     service: row.service || '',
     notes: row.notes || '',
@@ -101,7 +99,6 @@ function filled(value) {
 export function invoiceBlocks(invoice, shop) {
   const customerLines = [
     filled(invoice.customerName),
-    filled(invoice.customerAddress),
     filled(invoice.customerEmail),
     formatPhone(invoice.customerPhone),
   ].filter(Boolean)

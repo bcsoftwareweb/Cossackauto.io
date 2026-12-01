@@ -21,7 +21,6 @@ function emptyDraft() {
     customer_name: '',
     customer_email: '',
     customer_phone: '',
-    customer_address: '',
     vehicle: '',
     service: '',
     notes: '',
@@ -179,7 +178,6 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
         customer_name: name,
         customer_email: email,
         customer_phone: draft.customer_phone.trim(),
-        customer_address: draft.customer_address.trim(),
         vehicle,
         service: draft.service.trim(),
         notes: draft.notes.trim(),
@@ -274,10 +272,6 @@ export default function InvoiceComposer({ reservation, customers = [], reservati
             <label className="cms-field" htmlFor={fieldId('total')}>
               <span>Total (USD)</span>
               <input id={fieldId('total')} inputMode="decimal" value={draft.total_amount} onChange={event => updateField('total_amount', event.target.value)} placeholder="80.00" required />
-            </label>
-            <label className="cms-field is-wide" htmlFor={fieldId('address')}>
-              <span>Address</span>
-              <textarea id={fieldId('address')} value={draft.customer_address} onChange={event => updateField('customer_address', event.target.value)} maxLength={500} rows={3} />
             </label>
             <label className="cms-field" htmlFor={fieldId('vehicle')}>
               <span>Vehicle</span>
